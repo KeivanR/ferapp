@@ -77,6 +77,9 @@ class AppContext:
     base_foods: dict[str, dict] = field(default_factory=dict)
     # alim_code des aliments courants (config/aliments_courants.csv), pour l'onglet Aliments (foods_tab.py).
     common_codes: frozenset[str] = frozenset()
+    # Aliments Ciqual listés par l'onglet Aliments (foods_tab.py) : calculés à sa première ouverture
+    # puis gardés, la table ne changeant pas pendant la session. Voir ui/foods.table_foods.
+    foods_tab_table: Optional[list[dict]] = None
     router: Router = field(default_factory=Router)
     # Dernier jour affiché par l'accueil : les sous-écrans (profil, ajout d'un aliment) y
     # reviennent avec `ctx.router.show_main(ctx.home_day)`. None = aujourd'hui.

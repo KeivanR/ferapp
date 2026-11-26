@@ -18,6 +18,7 @@ from __future__ import annotations
 import csv
 import unicodedata
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 from config import GOAL_MAX, GOAL_MIN, SCALAR_KEYS, load_config, load_default_units
@@ -149,11 +150,18 @@ def recommended_intakes(
     return out
 
 
+NORMALIZE_CACHE_SIZE = 20_000  # textes déjà normalisés gardés en mémoire (noms d'aliments, saisies)
+
+
 # --------------------------------------------------------------------------- #
 # Base d'aliments
 # --------------------------------------------------------------------------- #
+@lru_cache(maxsize=NORMALIZE_CACHE_SIZE)
 def normalize(text: str) -> str:
-    """Minuscule, sans accents, espaces réduits : 'Épinards  Cuits' -> 'epinards cuits'."""
+    """Minuscule, sans accents, espaces réduits : 'Épinards  Cuits' -> 'epinards cuits'.
+
+    Appelée sans cesse sur les mêmes ~3000 noms d'aliments (recherche, classements, familles de
+    l'onglet Aliments) : le résultat de chaque texte est gardé en mémoire (lru_cache)."""
     text = unicodedata.normalize("NFD", text.strip().lower())
     text = "".join(c for c in text if unicodedata.category(c) != "Mn")
     return " ".join(text.split())

@@ -140,13 +140,24 @@ def food_row(
     )
 
 
+def table_foods(ctx: AppContext) -> list[dict]:
+    """Les aliments Ciqual de la liste (un par famille, ou courants... : réglage [foods_tab]).
+    Le calcul des familles parcourt toute la table : il n'est fait qu'une fois par session, à la
+    première ouverture de l'onglet, puis gardé dans ctx.foods_tab_table."""
+    if ctx.foods_tab_table is None:
+        table = [f for f in ctx.base_foods.values() if not f.get("recipe")]
+        ctx.foods_tab_table = foods_tab_foods(table, FOODS_TAB, ctx.common_codes, FAMILY_PREFIXES)
+    return ctx.foods_tab_table
+
+
 def show_foods(ctx: AppContext) -> None:
     page = ctx.page
     if ctx.foods_browse is None:
         ctx.foods_browse = new_settings(ctx, per_portion=False, with_reference_only=False)
     settings = ctx.foods_browse
     references = recommended_intakes(ctx.get_profile())
-    foods = foods_tab_foods(ctx.foods.values(), FOODS_TAB, ctx.common_codes, FAMILY_PREFIXES)  # [foods_tab]
+    # Les aliments Ciqual retenus (calculés une seule fois) + les aliments perso, toujours listés.
+    foods = table_foods(ctx) + [f for f in ctx.foods.values() if f.get("custom") and not f.get("recipe")]
     mine_count = sum(bool(f.get("custom")) for f in foods)
 
     subtitle = ft.Text(color=ft.Colors.GREY_700)

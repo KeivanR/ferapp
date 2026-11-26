@@ -15,8 +15,8 @@
 title = "Nutri-Suivi"
 tagline = "Repère les carences dans ton alimentation."   # affiché sur la page de démarrage
 foods_file = "foods.csv"     # base d'aliments (pour 100 g), générée par build_foods.py
-suggestions_max = 8          # nombre de suggestions affichées pendant la frappe
-splash_seconds = 1.2         # durée d'affichage de la page de démarrage (secondes)
+suggestions_max = 5          # nombre de suggestions affichées pendant la frappe
+splash_seconds = 0           # durée d'affichage de la page de démarrage (secondes)
 history_years = 5            # accueil : le calendrier permet de remonter jusqu'à ce nombre d'années
 weeks_min = 4                # onglet Semaine : semaines consultables au minimum, même sans historique
 list_page_size = 50          # onglets Aliments et Recettes : lignes affichées avant « Voir plus »

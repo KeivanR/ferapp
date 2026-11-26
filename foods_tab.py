@@ -39,10 +39,19 @@ _PARENTHESES = re.compile(r"\([^)]*\)")
 _NUMBERS = re.compile(r"\b(t\d+|\d+([.,]\d+)?\s*%?)(?=[\s,]|$)")  # « T55 », « 70 % », « 1,2% »
 
 
-def _starts_with(key: str, prefix: str) -> bool:
-    """`key` commence par `prefix` en mots entiers (« pomme gala » oui, « pommeau » non)."""
-    p = normalize(prefix)
-    return key == p or key.startswith(p + " ")
+def _normalized(prefixes: Iterable[str]) -> list[str]:
+    """Préfixes sans accents ni majuscules, comme les noms auxquels on les compare."""
+    return [normalize(p) for p in prefixes]
+
+
+def _family_key(name: str, normalized_prefixes: list[str]) -> str:
+    """family_key, avec des préfixes déjà passés par _normalized (normalisés UNE fois pour toute
+    la table, et non une fois par aliment : c'est l'essentiel du temps de calcul)."""
+    text = _NUMBERS.sub(" ", _PARENTHESES.sub(" ", normalize(name)))  # chiffres d'abord : « 1,2% »
+    key = " ".join(text.split(",")[0].split())
+    # mots entiers : « pomme gala » commence par « pomme », pas « pommeau »
+    matching = [p for p in normalized_prefixes if key == p or key.startswith(p + " ")]
+    return max(matching, key=len) if matching else key
 
 
 def family_key(name: str, prefixes: Iterable[str] = ()) -> str:
@@ -50,10 +59,7 @@ def family_key(name: str, prefixes: Iterable[str] = ()) -> str:
     « pain de mie blanc ». Un nom qui commence par un des `prefixes` (mots entiers) a ce préfixe
     pour famille, le plus long s'il y en a plusieurs : avec « Pomme » et « Pomme de terre »,
     « Pomme Gala, crue » -> « pomme » et « Pomme de terre noisette » -> « pomme de terre »."""
-    text = _NUMBERS.sub(" ", _PARENTHESES.sub(" ", normalize(name)))  # chiffres d'abord : « 1,2% »
-    key = " ".join(text.split(",")[0].split())
-    matching = [normalize(p) for p in prefixes if _starts_with(key, p)]
-    return max(matching, key=len) if matching else key
+    return _family_key(name, _normalized(prefixes))
 
 
 def representatives(family: list[dict], common_codes: set[str]) -> list[dict]:
@@ -73,10 +79,10 @@ def representatives(family: list[dict], common_codes: set[str]) -> list[dict]:
 def one_per_family(foods: Iterable[dict], common_codes: set[str], prefixes: Iterable[str] = ()) -> list[dict]:
     """Un aliment par famille (parfois plusieurs : ceux d'aliments_courants.csv), dans l'ordre
     de `foods`."""
-    prefixes = list(prefixes)
+    normalized_prefixes = _normalized(prefixes)
     families: dict[str, list[dict]] = defaultdict(list)
     for food in foods:
-        families[family_key(food["name"], prefixes)].append(food)
+        families[_family_key(food["name"], normalized_prefixes)].append(food)
     kept = {id(f) for family in families.values() for f in representatives(family, common_codes)}
     return [f for family in families.values() for f in family if id(f) in kept]
 
