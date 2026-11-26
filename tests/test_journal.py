@@ -1,12 +1,24 @@
 """Tests de journal.py : modifier les repas de n'importe quel jour."""
 
 import datetime
+from pathlib import Path
 
 import pytest
 
-from journal import add_entry, count_food, delete_entry, entries_for, remove_food, rename_food, replace_entry
+from journal import (
+    add_entry,
+    count_food,
+    delete_entry,
+    entries_for,
+    frequent_foods,
+    remove_food,
+    rename_food,
+    replace_entry,
+)
+from nutrition import load_foods
 
 DAY = datetime.date(2026, 9, 23)
+FOODS = load_foods(Path(__file__).parent / "foods_demo.csv")
 OTHER_DAY = datetime.date(2026, 9, 24)
 
 
@@ -59,3 +71,12 @@ def test_count_rename_and_remove_a_food_across_days():
     assert [e["food"] for e in entries_for(journal, DAY)] == ["Velouté", "pain"]
     remove_food(journal, "velouté")
     assert journal == {DAY.isoformat(): [{"food": "pain", "grams": 50}]}
+
+
+def test_frequent_foods_most_noted_first_and_only_existing():
+    journal = {
+        "2026-09-23": [{"food": "baguette", "grams": 50}, {"food": "lentilles cuites", "grams": 100}],
+        "2026-09-24": [{"food": "Baguette", "grams": 50}, {"food": "aliment supprimé", "grams": 10}],
+    }
+    assert frequent_foods(journal, FOODS, limit=5) == ["baguette", "lentilles cuites"]
+    assert frequent_foods(journal, FOODS, limit=1) == ["baguette"]

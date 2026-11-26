@@ -59,10 +59,10 @@ def food_usage(state: dict, name: str) -> dict:
     return {"meals": journal.count_food(state["journal"], name), "recipes": recipes_using(state["custom_foods"], name)}
 
 
-def refresh_recipes(custom_foods: list[dict], official_foods: dict[str, dict]) -> None:
+def refresh_recipes(custom_foods: list[dict], base_foods: dict[str, dict]) -> None:
     """Recalcule les teneurs (per100) de toutes les recettes, chaque ingrédient avant la recette
     qui l'utilise. Une recette impossible à recalculer (ingrédient introuvable) garde ses teneurs."""
-    foods = merge_foods(official_foods, custom_foods)
+    foods = merge_foods(base_foods, custom_foods)
     by_name = {normalize(f["name"]): f for f in custom_foods}
     done: set[str] = set()
 
@@ -86,7 +86,7 @@ def refresh_recipes(custom_foods: list[dict], official_foods: dict[str, dict]) -
         compute(food)
 
 
-def update_custom_food(state: dict, old_name: str, food: dict, official_foods: dict[str, dict]) -> None:
+def update_custom_food(state: dict, old_name: str, food: dict, base_foods: dict[str, dict]) -> None:
     """Remplace l'aliment perso `old_name` par `food` (même format qu'à la création : "name",
     "kind", "per100", et pour une recette "ingredients" et "final_weight").
 
@@ -97,7 +97,7 @@ def update_custom_food(state: dict, old_name: str, food: dict, official_foods: d
     if current is None:
         raise ValueError(f"Aliment introuvable : {old_name}")
     old_key, new_key = normalize(current["name"]), normalize(food["name"])
-    if new_key != old_key and (new_key in official_foods or find_custom(custom_foods, food["name"])):
+    if new_key != old_key and (new_key in base_foods or find_custom(custom_foods, food["name"])):
         raise ValueError("Un aliment porte déjà ce nom")
     if food.get("kind") == "recipe":
         for ing in food.get("ingredients", []):
@@ -107,7 +107,7 @@ def update_custom_food(state: dict, old_name: str, food: dict, official_foods: d
     custom_foods[custom_foods.index(current)] = food
     if food["name"] != current["name"]:
         _rename_references(state, current["name"], food["name"])
-    refresh_recipes(custom_foods, official_foods)
+    refresh_recipes(custom_foods, base_foods)
 
 
 def _rename_references(state: dict, old: str, new: str) -> None:

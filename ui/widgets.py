@@ -1,17 +1,18 @@
 """Petits widgets et validations réutilisés par plusieurs écrans : formatage des nombres,
-saisie d'un aliment avec suggestions, saisie d'un grammage, validation des deux ensemble.
-
-Utilisé par ui/home.py (ajout du jour, modification d'une entrée) et ui/custom_food.py
-(choix des ingrédients d'une recette).
+suggestion d'aliment, saisie d'un grammage ou d'une quantité, validation d'un aliment et de sa
+quantité ensemble. La recherche d'un aliment elle-même est dans ui/food_search.py.
 """
 
 from __future__ import annotations
 
+import inspect
+
 import flet as ft
 
-from nutrition import GOAL_MAX, GRAMS_UNIT, find_food, normalize, parse_grams, search_foods
+from nutrition import GOAL_MAX, GRAMS_UNIT, find_food, normalize, parse_grams
 
 from .context import AppContext
+from .layout import show_popup
 from .style import COLOR_CUSTOM, SWIPE_SNAP_MS, SWIPE_SWITCH_FRACTION, SWIPE_SWITCH_SPEED
 
 
@@ -57,59 +58,26 @@ def plural(count: int, word: str) -> str:
 
 
 def suggestion_tile(ctx: AppContext, name: str, on_pick) -> ft.ListTile:
-    """Une suggestion ; en orange si l'aliment ne vient pas de la base officielle."""
-    custom = bool(ctx.foods.get(normalize(name), {}).get("custom"))
+    """Une suggestion ; en orange si l'aliment ne vient pas de la base officielle, avec « recette »
+    pour une recette du catalogue. `on_pick(nom)` peut être une fonction normale ou `async`."""
+    food = ctx.foods.get(normalize(name), {})
+    custom = bool(food.get("custom"))
+    label = f"{name} · perso" if custom else f"{name} · recette" if food.get("catalog") else name
+
+    async def click(e) -> None:
+        result = on_pick(name)
+        if inspect.isawaitable(result):
+            await result
+
     return ft.ListTile(
         title=ft.Text(
-            f"{name} · perso" if custom else name,
+            label,
             color=COLOR_CUSTOM if custom else None,
             weight=ft.FontWeight.W_600 if custom else None,
         ),
         dense=True,
-        on_click=lambda ev: on_pick(name),
+        on_click=click,
     )
-
-
-def make_food_input(
-    ctx: AppContext, on_submit, on_food_changed=None, on_pick=None, **kwargs
-) -> tuple[ft.TextField, ft.Column]:
-    """Champ « Aliment » + colonne de suggestions qui se remplit pendant la frappe.
-
-    `on_pick(nom)`, si fourni, est rappelé quand une suggestion est touchée (et seulement là).
-
-    `on_food_changed(texte)`, si fourni, est rappelé à chaque changement du texte (frappe ou
-    clic sur une suggestion) — utilisé par QuantityInput pour recharger les unités disponibles
-    quand l'aliment saisi change.
-    """
-    suggestions = ft.Column(spacing=0)
-    field = ft.TextField(label="Aliment", hint_text="ex : lentilles cuites", **kwargs)
-
-    def notify():
-        if on_food_changed:
-            on_food_changed(field.value or "")
-
-    def pick(name: str):
-        field.value = name
-        field.error = None
-        suggestions.controls = []
-        notify()
-        if on_pick:
-            on_pick(name)
-        ctx.page.update()
-
-    def on_change(e):
-        field.error = None
-        matches = search_foods(field.value or "", ctx.foods)
-        # Pas de suggestion si la saisie correspond déjà exactement à un aliment.
-        if len(matches) == 1 and matches[0].lower() == (field.value or "").strip().lower():
-            matches = []
-        suggestions.controls = [suggestion_tile(ctx, m, pick) for m in matches]
-        notify()
-        ctx.page.update()
-
-    field.on_change = on_change
-    field.on_submit = on_submit
-    return field, suggestions
 
 
 def make_grams_input(ctx: AppContext, on_submit, **kwargs) -> ft.TextField:
@@ -163,7 +131,7 @@ class QuantityInput:
     pour cet aliment, le poids d'une unité par défaut du même nom) ; elle n'apparaît qu'une fois
     l'aliment reconnu. Sous le champ, une ligne rappelle l'équivalence utilisée (« 1 tranche ≈
     30 g », puis « 2 × 30 g = 60 g » dès qu'un nombre est tapé). Rechargé via `set_food()` à
-    chaque fois que l'aliment saisi change (relie ça au `on_food_changed` de `make_food_input`).
+    chaque fois que l'aliment choisi change (voir ui/home.py, `on_food_changed`).
 
     Usage : crée l'instance, place `quantity.control` dans la page, appelle `set_food(nom)`
     quand l'aliment change, `resolve()` pour obtenir les grammes au moment de valider, `reset()`
@@ -315,23 +283,34 @@ class QuantityInput:
                 label_field.error = str(err)
                 page.update()
                 return
-            page.pop_dialog()
+            close()
             self._units = self.ctx.units_for(self._food_name)
             self._value = unit["label"]  # sélectionne la nouvelle unité
             self._rebuild_menu()
             page.update()
+            page.run_task(self.focus)  # reste plus qu'à taper la quantité
 
-        page.show_dialog(
-            ft.AlertDialog(
-                modal=True,
-                title=ft.Text("Nouvelle unité"),
-                content=ft.Column([label_field, grams_field], tight=True, width=260),
-                scrollable=True,
-                actions=[
-                    ft.TextButton("Annuler", on_click=lambda e: page.pop_dialog()),
-                    ft.FilledButton("Ajouter", on_click=save),
+        # Une fenêtre show_popup (et non un ft.AlertDialog) : la barre « Quantité » peut se trouver
+        # dans la recherche d'aliment (ui/food_search.py), et une boîte de dialogue resterait derrière.
+        grams_field.on_submit = save
+        close = show_popup(
+            self.ctx,
+            ft.Column(
+                [
+                    ft.Text("Nouvelle unité", size=22, weight=ft.FontWeight.BOLD),
+                    label_field,
+                    grams_field,
+                    ft.Row(
+                        [
+                            ft.TextButton("Annuler", on_click=lambda e: close()),
+                            ft.FilledButton("Ajouter", on_click=save),
+                        ],
+                        alignment=ft.MainAxisAlignment.END,
+                    ),
                 ],
-            )
+                spacing=14,
+                tight=True,
+            ),
         )
 
 

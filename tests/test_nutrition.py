@@ -668,3 +668,11 @@ def test_real_csv_has_macronutrients():
     bread = foods[normalize("Pain (aliment moyen)")]["per100"]
     assert bread["glucides"] > 40 and bread["amidon"] > 30 and bread["proteines"] > 5 and bread["sel"] > 0.5
     assert foods[normalize("Vin rouge")]["per100"]["alcool"] > 5
+
+
+def test_is_average_food():
+    from nutrition import is_average_food
+
+    assert is_average_food({"name": "Pain (aliment moyen)"})
+    assert is_average_food({"name": "Lentille, bouillie/cuite à l'eau (ALIMENT MOYEN)"})
+    assert not is_average_food({"name": "Pain complet ou intégral (à la farine T150)"})

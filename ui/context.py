@@ -35,17 +35,33 @@ class Router:
     show_welcome: Optional[Callable[[], None]] = None
     show_profile: Optional[Callable[[], None]] = None
     show_profile_edit: Optional[Callable[[], None]] = None
-    # show_custom_food(name=None, back=None, on_saved=None) : crée un aliment perso (name=None) ou
-    # modifie celui qui s'appelle `name` ; `back()` ramène à l'écran précédent (Annuler, ←, et
-    # Enregistrer si `on_saved` n'est pas fourni) ; `on_saved(nom)` est appelé après Enregistrer.
+    # show_custom_food(name=None, back=None, on_saved=None, kind=None) : crée un aliment perso
+    # (name=None) ou modifie celui qui s'appelle `name` ; `back()` ramène à l'écran précédent
+    # (Annuler, ←, et Enregistrer si `on_saved` n'est pas fourni) ; `on_saved(nom)` est appelé
+    # après Enregistrer ; `kind` ("manual" ou "recipe") impose le type d'un nouvel aliment.
     show_custom_food: Optional[Callable[..., None]] = None
     # show_main(jour) : accueil sur ce jour ; show_main() : accueil sur aujourd'hui.
     show_main: Optional[Callable[..., None]] = None
     show_week: Optional[Callable[[], None]] = None
-    show_my_foods: Optional[Callable[[], None]] = None
-    show_food_detail: Optional[Callable[[str], None]] = None  # fiche de l'aliment perso de ce nom
-    show_compare: Optional[Callable[[], None]] = None
+    show_recipes: Optional[Callable[[], None]] = None
+    show_foods: Optional[Callable[[], None]] = None
+    # show_food_detail(nom, back=None) : fiche de n'importe quel aliment ou recette ; `back()` y revient.
+    show_food_detail: Optional[Callable[..., None]] = None
+    # show_compare(back=None) : comparaison des aliments choisis (ctx.compare_selection).
+    show_compare: Optional[Callable[..., None]] = None
     show_resources: Optional[Callable[[], None]] = None
+
+
+@dataclass
+class BrowseSettings:
+    """Comment une liste des onglets Aliments / Recettes est classée et filtrée."""
+
+    keys: list[str]  # nutriment(s) de classement (un seul dans l'onglet Aliments)
+    descending: bool = True  # les plus riches d'abord
+    per_portion: bool = False  # quantité comparée : 100 g, ou la portion habituelle
+    query: str = ""  # recherche par nom
+    scope: str = "all"  # "all", "mine" (aliments perso), ou une catégorie de recettes
+    limit: int = 0  # lignes affichées (0 = la première page)
 
 
 @dataclass
@@ -56,16 +72,23 @@ class AppContext:
 
     page: ft.Page
     state: dict  # voir storage.load_state : {"profile", "journal", "custom_foods", "food_units", "last_units"}
-    foods: dict[str, dict]  # base officielle + aliments personnalisés (nutrition.merge_foods)
-    official_foods: dict[str, dict] = field(default_factory=dict)  # pour recalculer `foods`
+    foods: dict[str, dict]  # base + aliments personnalisés (nutrition.merge_foods)
+    # Base de l'app : foods.csv + recettes du catalogue (catalog.py). Sert à recalculer `foods`.
+    base_foods: dict[str, dict] = field(default_factory=dict)
+    # alim_code des aliments courants (config/aliments_courants.csv), pour l'onglet Aliments (foods_tab.py).
+    common_codes: frozenset[str] = frozenset()
     router: Router = field(default_factory=Router)
     # Dernier jour affiché par l'accueil : les sous-écrans (profil, ajout d'un aliment) y
     # reviennent avec `ctx.router.show_main(ctx.home_day)`. None = aujourd'hui.
     home_day: Optional[datetime.date] = None
-    # Onglet Comparer : aliments choisis (voir comparison.py) et quantité comparée. Gardés le temps
-    # de la session, pour retrouver sa comparaison en revenant sur l'onglet ; pas enregistrés.
+    # Comparaison : aliments choisis dans les onglets Aliments et Recettes (voir comparison.py) et
+    # quantité comparée. Gardés le temps de la session ; pas enregistrés.
     compare_selection: list[dict] = field(default_factory=list)
     compare_per_portion: bool = False
+    # Réglages des listes des onglets Aliments et Recettes (classement, recherche...), gardés le
+    # temps de la session pour les retrouver en revenant sur l'onglet. Voir ui/browse.py.
+    foods_browse: Optional["BrowseSettings"] = None
+    recipes_browse: Optional["BrowseSettings"] = None
 
     def get_profile(self) -> Profile:
         return Profile.from_dict(self.state["profile"])
@@ -109,7 +132,7 @@ class AppContext:
 
     def update_custom_food(self, old_name: str, food: dict) -> None:
         """Remplace / renomme un aliment perso (ValueError avec un message affichable si refusé)."""
-        custom_foods.update_custom_food(self.state, old_name, food, self.official_foods)
+        custom_foods.update_custom_food(self.state, old_name, food, self.base_foods)
         self._foods_changed()
 
     def delete_custom_food(self, name: str) -> None:
@@ -120,7 +143,7 @@ class AppContext:
     def _foods_changed(self) -> None:
         self.save()
         self.foods.clear()
-        self.foods.update(merge_foods(self.official_foods, self.state["custom_foods"]))
+        self.foods.update(merge_foods(self.base_foods, self.state["custom_foods"]))
 
     def units_for(self, food_name: str) -> list[dict]:
         """Unités familières connues pour cet aliment (voir nutrition.units_for_food)."""

@@ -9,7 +9,6 @@ from comparison import (
     axis_max,
     best_slots,
     compared_grams,
-    frequent_foods,
     nutrient_shares,
     portion_for,
     remove_food,
@@ -73,12 +72,3 @@ def test_axis_max_picks_the_smallest_step_and_respects_the_cap():
     assert axis_max([8.0], cap=2.0) == 2.0  # plafonné
     assert axis_max([8.0], cap=10.0) == 10.0
     assert axis_max([None, 0.4, None], cap=1.0) == 0.5  # nutriments sans repère ignorés
-
-
-def test_frequent_foods_most_noted_first_and_only_existing():
-    journal = {
-        "2026-09-23": [{"food": "baguette", "grams": 50}, {"food": "lentilles cuites", "grams": 100}],
-        "2026-09-24": [{"food": "Baguette", "grams": 50}, {"food": "aliment supprimé", "grams": 10}],
-    }
-    assert frequent_foods(journal, FOODS, limit=5) == ["baguette", "lentilles cuites"]
-    assert frequent_foods(journal, FOODS, limit=1) == ["baguette"]

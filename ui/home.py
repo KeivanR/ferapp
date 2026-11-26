@@ -13,20 +13,19 @@ import flet as ft
 
 from nutrition import (
     daily_totals,
-    find_food,
     recommended_intakes,
-    search_foods,
     selected_nutrients,
     top_nutrient,
 )
 
 from .context import AppContext
 from .dates import day_title, meals_title, numeric_date, picked_date
-from .layout import screen_title, show_screen
+from .food_search import FoodSearch
+from .layout import screen_title, show_popup, show_screen
 from .nutrient_detail import show_nutrient_detail
 from .rings import rings_grid
 from .style import HISTORY_YEARS
-from .widgets import QuantityInput, fmt, make_food_input, make_grams_input, validate, validate_with_quantity
+from .widgets import QuantityInput, fmt, make_grams_input, validate, validate_with_quantity
 
 
 def day_bar(ctx: AppContext, day: datetime.date, today: datetime.date) -> ft.Control:
@@ -82,39 +81,27 @@ def show_main(ctx: AppContext, day: datetime.date | None = None) -> None:
     rings_holder = ft.Container()  # grille des cercles (ui/rings.py), reconstruite à chaque refresh()
     entries_col = ft.Column(spacing=0)
 
-    # La quantité se saisit en grammes ou dans une unité familière propre à l'aliment (ex. « 2
-    # fruits ») — voir ui/widgets.QuantityInput. `on_food_changed` la relie au champ aliment pour
-    # recharger ses unités à chaque fois qu'il change. La barre « Quantité » n'est affichée qu'une
-    # fois un aliment reconnu (choisi dans les suggestions ou tapé exactement) ; elle disparaît
-    # après l'ajout. Pas de bouton pour valider : Entrée dans le champ quantité ajoute l'aliment ;
-    # Entrée dans le champ aliment choisit la 1re suggestion si besoin puis passe à la quantité
-    # (ou ajoute directement si elle est déjà remplie).
-    def on_food_changed(name: str) -> None:
-        quantity_row.visible = find_food(name, ctx.foods) is not None
-        quantity.set_food(name)  # rafraîchit aussi la page
-
-    async def on_quantity_submit(e=None):
-        await add_entry()
-
-    async def on_food_submit(e=None):
-        if find_food(food_field.value or "", ctx.foods) is None:
-            matches = search_foods(food_field.value or "", ctx.foods)
-            if not matches:
-                food_field.error = "Choisis un aliment dans la liste"
-                page.update()
-                return
-            food_field.value = matches[0]  # ex. « Pain (aliment moyen) » en tapant « pain »
-            food_field.error = None
-            suggestions_col.controls = []
-            on_food_changed(matches[0])
+    # Toucher le champ « Aliment » ouvre la recherche en haut de l'écran, par-dessus la page
+    # floutée (ui/food_search.py) : ses suggestions restent visibles au-dessus du clavier.
+    # Une fois l'aliment choisi, la barre « Quantité » apparaît juste dessous, dans la même
+    # recherche, et reçoit aussitôt le curseur. La quantité se saisit en grammes ou dans une unité
+    # familière propre à l'aliment (ex. « 2 fruits ») — voir ui/widgets.QuantityInput. Pas de
+    # bouton pour valider : Entrée dans le champ quantité ajoute l'aliment et ferme la recherche.
+    async def on_food_picked(name: str) -> None:
+        quantity.set_food(name)  # unités de cet aliment ; rafraîchit aussi la page
         if quantity.is_empty():
             await quantity.focus()
         else:
             await add_entry()
 
-    food_field, suggestions_col = make_food_input(ctx, on_food_submit, on_food_changed=on_food_changed, expand=True)
-    quantity = QuantityInput(ctx, on_submit=on_quantity_submit, hint_text="Tape la quantité puis Entrée", expand=True)
-    quantity_row = ft.Row([quantity.control], visible=False)
+    async def on_quantity_submit(e=None):
+        await add_entry()
+
+    quantity = QuantityInput(ctx, on_submit=on_quantity_submit, hint_text="Tape la quantité puis Entrée")
+    food_search = FoodSearch(
+        ctx, on_food_picked, on_create=lambda: ctx.router.show_custom_food(), quantity=quantity, expand=True
+    )
+    food_field = food_search.field
 
     def open_nutrient_detail(nutrient: dict) -> None:
         """Toucher un cercle : il s'ouvre en grand, avec la part de chaque aliment du jour."""
@@ -168,12 +155,10 @@ def show_main(ctx: AppContext, day: datetime.date | None = None) -> None:
         food, grams = checked
         ctx.remember_unit(food["name"], quantity.unit_label)  # présélectionnée la prochaine fois
         ctx.add_entry(day, food["name"], grams)  # sauvegarde aussi l'unité retenue
-        food_field.value = ""
-        suggestions_col.controls = []
+        food_search.value = ""
         quantity.reset()
-        on_food_changed("")  # aliment vidé : barre « Quantité » masquée jusqu'au prochain aliment
+        food_search.close()
         refresh()
-        await food_field.focus()  # prêt pour l'aliment suivant
 
     def delete_entry(index: int):
         ctx.delete_entry(day, index)
@@ -186,31 +171,44 @@ def show_main(ctx: AppContext, day: datetime.date | None = None) -> None:
             return
         entry = entries[index]
 
-        edit_food, edit_suggestions = make_food_input(ctx, lambda e: save_edit(), width=300)
-        edit_food.value = entry["food"]
-        edit_grams = make_grams_input(ctx, lambda e: save_edit(), width=300)
+        # Une fenêtre show_popup (et non un ft.AlertDialog) : la recherche d'aliment, ouverte
+        # depuis elle, s'affiche ainsi par-dessus (une boîte de dialogue resterait devant).
+        edit_grams = make_grams_input(ctx, lambda e: save_edit())
         edit_grams.value = f"{entry['grams']:g}"
 
+        async def focus_grams(name: str) -> None:
+            await edit_grams.focus()
+
+        edit_food = FoodSearch(ctx, focus_grams)
+        edit_food.value = entry["food"]
+
         def save_edit(e=None):
-            checked = validate(ctx, edit_food, edit_grams)
+            checked = validate(ctx, edit_food.field, edit_grams)
             if checked is None:
                 return
             food, grams = checked
             ctx.replace_entry(day, index, food["name"], grams)
-            page.pop_dialog()
+            close()
             refresh()
 
-        page.show_dialog(
-            ft.AlertDialog(
-                modal=True,
-                title=ft.Text("Modifier l'entrée"),
-                content=ft.Column([edit_food, edit_suggestions, edit_grams], tight=True, width=300),
-                scrollable=True,
-                actions=[
-                    ft.TextButton("Annuler", on_click=lambda e: page.pop_dialog()),
-                    ft.FilledButton("Enregistrer", on_click=save_edit),
+        close = show_popup(
+            ctx,
+            ft.Column(
+                [
+                    ft.Text("Modifier l'entrée", size=22, weight=ft.FontWeight.BOLD),
+                    edit_food.field,
+                    edit_grams,
+                    ft.Row(
+                        [
+                            ft.TextButton("Annuler", on_click=lambda e: close()),
+                            ft.FilledButton("Enregistrer", on_click=save_edit),
+                        ],
+                        alignment=ft.MainAxisAlignment.END,
+                    ),
                 ],
-            )
+                spacing=14,
+                tight=True,
+            ),
         )
 
     show_screen(
@@ -228,8 +226,6 @@ def show_main(ctx: AppContext, day: datetime.date | None = None) -> None:
                 rings_holder,
                 ft.Container(height=8),
                 ft.Row([food_field]),
-                suggestions_col,
-                quantity_row,
                 ft.Row(
                     [
                         # Ouvre l'écran de création d'un aliment personnalisé (ui/custom_food.py).

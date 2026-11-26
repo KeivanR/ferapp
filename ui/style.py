@@ -33,7 +33,9 @@ WEEK_ARROW_MS = CONFIG["display"]["week_arrow_ms"]  # glissement déclenché par
 # Limites ([app])
 HISTORY_YEARS = CONFIG["app"]["history_years"]  # le calendrier de l'accueil remonte jusque-là
 WEEKS_MIN = CONFIG["app"]["weeks_min"]  # semaines consultables au minimum (onglet Semaine)
-MY_FOODS_SEARCH_MIN = CONFIG["app"]["my_foods_search_min"]  # la recherche apparaît à partir de là
+LIST_PAGE_SIZE = CONFIG["app"]["list_page_size"]  # onglets Aliments et Recettes : lignes avant « Voir plus »
+FOODS_TAB = CONFIG["foods_tab"]["mode"]  # onglet Aliments : "familles", "courants", "moyens" ou "tous"
+FAMILY_PREFIXES = CONFIG["foods_tab"]["family_prefixes"]  # mode "familles" : voir foods_tab.py
 COMPARE_MAX_FOODS = CONFIG["app"]["compare_max_foods"]  # aliments comparés en même temps
 COMPARE_SUGGESTIONS = CONFIG["app"]["compare_suggestions"]  # raccourcis « souvent notés »
 COMPARE_SCALE_MAX = CONFIG["display"]["compare_scale_max"] / 100  # bout de l'axe au maximum (1.0 = 100 %)

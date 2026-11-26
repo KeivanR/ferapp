@@ -1,6 +1,8 @@
-"""Fiche d'un aliment perso, ouverte en le touchant dans l'onglet Mes aliments : sa recette (ou
-« nutriments saisis à la main »), ses unités, ses teneurs pour 100 g et où il sert. Lecture
-seule : c'est d'ici qu'on passe à la modification (ui/custom_food.py) ou à la suppression.
+"""Fiche d'un aliment ou d'une recette, ouverte en le touchant dans l'onglet Aliments ou Recettes :
+d'où il vient (table Ciqual, catalogue de recettes, ou aliment perso), sa recette s'il en a une,
+ses unités, ses teneurs pour 100 g (et pour une portion) et où il sert. Lecture seule : c'est
+d'ici qu'on l'ajoute à la comparaison, et, pour un aliment perso, qu'on passe à la modification
+(ui/custom_food.py) ou à la suppression.
 
 La suppression demande confirmation : elle retire aussi l'aliment des repas où il est noté, et
 elle est refusée tant qu'une recette l'utilise (logique dans custom_foods.py).
@@ -12,22 +14,27 @@ from typing import Callable
 
 import flet as ft
 
-from nutrition import NUTRIENTS
+from comparison import add_food, is_selected, remove_food
+from nutrition import NUTRIENTS, normalize
 
+from .browse import FAB_CLEARANCE, compare_fab
 from .context import AppContext
 from .layout import show_screen
-from .style import COLOR_CUSTOM
+from .style import COLOR_CUSTOM, COMPARE_MAX_FOODS
 from .widgets import fmt, plural
+
+VALUE_WIDTH = 90  # largeur d'une colonne de valeurs (« 1284 mg »)
 
 
 def section_title(text: str) -> ft.Control:
     return ft.Text(text, size=18, weight=ft.FontWeight.W_600)
 
 
-def value_row(label: str, value: str, muted: bool = False) -> ft.Control:
-    """Une ligne « libellé ........ valeur »."""
+def value_row(label: str, *values: str, muted: bool = False) -> ft.Control:
+    """Une ligne « libellé ........ valeur [valeur] » (colonnes de valeurs alignées à droite)."""
     color = ft.Colors.GREY_500 if muted else None
-    return ft.Row([ft.Text(label, expand=True, color=color), ft.Text(value, color=color)], spacing=12)
+    cells = [ft.Text(v, color=color, width=VALUE_WIDTH, text_align=ft.TextAlign.RIGHT) for v in values]
+    return ft.Row([ft.Text(label, expand=True, color=color), *cells], spacing=12)
 
 
 def recipe_section(food: dict) -> list[ft.Control]:
@@ -35,6 +42,9 @@ def recipe_section(food: dict) -> list[ft.Control]:
     ingredients = food.get("ingredients", [])
     total = sum(i["grams"] for i in ingredients)
     rows = [value_row(i["food"], f"{fmt(i['grams'])} g") for i in ingredients]
+    if food.get("servings"):
+        weights_note = f"{plural(food['servings'], 'part')} de {fmt(food['portion']['grams'])} g"
+        rows.append(ft.Text(weights_note, size=12, color=ft.Colors.GREY_700))
     weights = [ft.Text(f"Poids total des ingrédients : {fmt(total)} g", size=12, color=ft.Colors.GREY_700)]
     if food.get("final_weight"):
         weights.append(
@@ -43,15 +53,20 @@ def recipe_section(food: dict) -> list[ft.Control]:
     return [section_title("Recette"), ft.Column(rows, spacing=6), *weights]
 
 
-def nutrients_section(food: dict) -> list[ft.Control]:
-    """Teneurs pour 100 g, par groupe ; les nutriments absents (0) sont grisés."""
-    controls: list[ft.Control] = [section_title("Pour 100 g")]
+def nutrients_section(food: dict, portion: dict | None = None) -> list[ft.Control]:
+    """Teneurs pour 100 g, par groupe, et pour une portion (`portion` : {"label", "grams"}) dans
+    une seconde colonne ; les nutriments absents (0) sont grisés."""
+    title = "Pour 100 g" + (f"  ·  pour 1 {portion['label']} ({fmt(portion['grams'])} g)" if portion else "")
+    controls: list[ft.Control] = [section_title(title)]
     for group in dict.fromkeys(n["group"] for n in NUTRIENTS):
         controls.append(ft.Text(group, weight=ft.FontWeight.W_600, color=ft.Colors.GREY_700))
         rows = []
         for n in (n for n in NUTRIENTS if n["group"] == group):
             amount = food["per100"].get(n["key"], 0.0)
-            rows.append(value_row(n["label"], f"{fmt(amount)} {n['unit']}" if amount else "–", muted=not amount))
+            values = [f"{fmt(amount)} {n['unit']}" if amount else "–"]
+            if portion:
+                values.append(f"{fmt(amount * portion['grams'] / 100)} {n['unit']}" if amount else "–")
+            rows.append(value_row(n["label"], *values, muted=not amount))
         controls.append(ft.Column(rows, spacing=4))
     return controls
 
@@ -104,56 +119,92 @@ def confirm_delete(ctx: AppContext, food: dict, on_deleted: Callable[[], None]) 
     )
 
 
-def show_food_detail(ctx: AppContext, name: str) -> None:
-    food = ctx.custom_food(name)
+def origin_text(food: dict, custom: dict | None) -> str:
+    """D'où vient l'aliment : « Table Ciqual », « Recette · Plat · 4 parts », « Ta recette, 3 ingrédients »..."""
+    if custom is not None:
+        if custom.get("kind") == "recipe":
+            return "Ta recette, " + plural(len(custom.get("ingredients", [])), "ingrédient")
+        return "Ton aliment, nutriments saisis à la main"
+    if food.get("catalog"):
+        return f"Recette · {food['category']} · {plural(food['servings'], 'part')}"
+    return "Table Ciqual"
+
+
+def show_food_detail(ctx: AppContext, name: str, back: Callable[[], None] | None = None) -> None:
+    """Fiche de l'aliment ou de la recette `name` ; `back()` ramène à la liste d'où l'on vient
+    (défaut : l'onglet Aliments). Un aliment perso s'y modifie ou s'y supprime."""
+    back = back or ctx.router.show_foods
+    food = ctx.foods.get(normalize(name))
     if food is None:  # supprimé entre-temps : retour à la liste
-        ctx.router.show_my_foods()
+        back()
         return
-    is_recipe = food.get("kind") == "recipe"
-    units = ctx.user_units(food["name"])
+    custom = ctx.custom_food(food["name"])  # None pour la table Ciqual et le catalogue
+    recipe = custom if custom is not None and custom.get("kind") == "recipe" else food if food.get("catalog") else None
+    units = ctx.units_for(food["name"])
+
+    def reopen(new_name: str | None = None) -> None:
+        ctx.router.show_food_detail(new_name or food["name"], back=back)
 
     def edit(e=None) -> None:
         # Annuler revient à cette fiche ; Enregistrer aussi, sous le nouveau nom s'il a changé.
-        ctx.router.show_custom_food(
-            name=food["name"],
-            back=lambda: ctx.router.show_food_detail(food["name"]),
-            on_saved=ctx.router.show_food_detail,
-        )
+        ctx.router.show_custom_food(name=food["name"], back=reopen, on_saved=reopen)
 
     def delete(e=None) -> None:
-        confirm_delete(ctx, food, on_deleted=ctx.router.show_my_foods)
+        confirm_delete(ctx, custom, on_deleted=back)
 
-    kind = (
-        "Recette, " + plural(len(food.get("ingredients", [])), "ingrédient")
-        if is_recipe
-        else "Nutriments saisis à la main"
-    )
+    def toggle_compare(e=None) -> None:
+        if is_selected(ctx.compare_selection, food["name"]):
+            remove_food(ctx.compare_selection, food["name"])
+        elif not add_food(ctx.compare_selection, food["name"], COMPARE_MAX_FOODS):
+            ctx.page.show_dialog(ft.SnackBar(ft.Text(f"{COMPARE_MAX_FOODS} au maximum : retires-en un d'abord.")))
+            return
+        reopen()
+
+    selected = is_selected(ctx.compare_selection, food["name"])
+    actions: list[ft.Control] = [
+        ft.OutlinedButton(
+            "Retirer de la comparaison" if selected else "Comparer",
+            icon=ft.Icons.CHECK_BOX if selected else ft.Icons.BAR_CHART,
+            on_click=toggle_compare,
+        )
+    ]
+    if custom is not None:
+        actions = [
+            ft.FilledButton("Modifier", icon=ft.Icons.EDIT, on_click=edit),
+            ft.OutlinedButton("Supprimer", icon=ft.Icons.DELETE_OUTLINE, on_click=delete),
+            *actions,
+        ]
     body: list[ft.Control] = [
         ft.Row(
             [
-                ft.IconButton(ft.Icons.ARROW_BACK, tooltip="Retour", on_click=lambda e: ctx.router.show_my_foods()),
-                ft.Text(food["name"], size=24, weight=ft.FontWeight.BOLD, color=COLOR_CUSTOM, expand=True),
+                ft.IconButton(ft.Icons.ARROW_BACK, tooltip="Retour", on_click=lambda e: back()),
+                ft.Text(
+                    food["name"],
+                    size=24,
+                    weight=ft.FontWeight.BOLD,
+                    color=COLOR_CUSTOM if custom is not None else None,
+                    expand=True,
+                ),
             ],
             vertical_alignment=ft.CrossAxisAlignment.START,
         ),
-        ft.Text(kind, color=ft.Colors.GREY_700),
+        ft.Text(origin_text(food, custom), color=ft.Colors.GREY_700),
         ft.Text(usage_text(ctx.food_usage(food["name"])), size=12, color=ft.Colors.GREY_700),
-        ft.Row(
-            [
-                ft.FilledButton("Modifier", icon=ft.Icons.EDIT, on_click=edit),
-                ft.OutlinedButton("Supprimer", icon=ft.Icons.DELETE_OUTLINE, on_click=delete),
-            ],
-            spacing=10,
-        ),
+        ft.Row(actions, spacing=10, wrap=True, run_spacing=8),
         ft.Divider(height=16),
     ]
-    if is_recipe:
-        body += [*recipe_section(food), ft.Divider(height=16)]
+    if recipe is not None:
+        body += [*recipe_section(recipe), ft.Divider(height=16)]
     if units:
         body += [
             section_title("Unités"),
             ft.Column([value_row(f"1 {u['label']}", f"{fmt(u['grams'])} g") for u in units], spacing=6),
             ft.Divider(height=16),
         ]
-    body += nutrients_section(food)
-    show_screen(ctx, ft.Column(body, spacing=10, horizontal_alignment=ft.CrossAxisAlignment.STRETCH))
+    body += nutrients_section(food, units[0] if units else None)
+    body.append(ft.Container(height=FAB_CLEARANCE))  # le bouton « Comparer » ne cache pas la fin
+    show_screen(
+        ctx,
+        ft.Column(body, spacing=10, horizontal_alignment=ft.CrossAxisAlignment.STRETCH),
+        fab=compare_fab(ctx, reopen),
+    )

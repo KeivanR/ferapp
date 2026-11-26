@@ -4,7 +4,7 @@ import textwrap
 
 import pytest
 
-from config import ConfigError, load_config, load_default_units, load_resources
+from config import ConfigError, load_common_foods, load_config, load_default_units, load_resources
 
 VALID = """
 [nutrients.fer]
@@ -107,6 +107,8 @@ def test_duplicate_csv_column_is_rejected(tmp_path):
         ('[foods_build]\nrequired_group = "Inconnu"\n', "aucun groupe"),
         ("[app]\nsuggestions_max = 0\n", "suggestions_max"),
         ("[app]\nhistory_years = 0\n", "history_years"),
+        ('[foods_tab]\nmode = "moyen"\n', "mode"),
+        ('[foods_tab]\nfamily_prefixes = "Pomme"\n', "family_prefixes"),
         ('[profile]\ndefault_groups = ["Inconnu"]\n', "default_groups"),
         ('[groups."Inconnu"]\nicon = "BOLT"\n', "groupes inconnus"),
         ("[app]\ncompare_max_foods = 50\n", "une couleur par aliment"),
@@ -264,3 +266,35 @@ def test_goal_and_missing_reference(tmp_path):
 def test_groups_get_description_and_icon(tmp_path):
     cfg = load_config(write(tmp_path, '[groups."Minéraux"]\ndescription = "Fer et compagnie"\n' + VALID))
     assert cfg["groups"] == [{"name": "Minéraux", "description": "Fer et compagnie", "icon": "CATEGORY_OUTLINED"}]
+
+
+def test_shipped_common_foods_exist_in_the_food_table():
+    """Chaque ligne de config/aliments_courants.csv désigne un aliment de foods.csv, sous son nom."""
+    import csv
+    from pathlib import Path
+
+    with open(Path(__file__).parent.parent / "foods.csv", newline="", encoding="utf-8") as f:
+        names = {r["alim_code"]: r["aliment"] for r in csv.DictReader(f)}
+    with open(Path(__file__).parent.parent / "config" / "aliments_courants.csv", newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    codes = load_common_foods()
+    assert len(codes) > 150
+    assert codes <= set(names), sorted(codes - set(names))
+    assert all(names[r["alim_code"]] == r["aliment"] for r in rows)  # la colonne « aliment » est à jour
+
+
+def test_common_foods_are_parsed_and_validated(tmp_path):
+    path = tmp_path / "courants.csv"
+    path.write_text('alim_code,aliment\n13039,"Pomme, crue"\n\n7000,Pain\n', encoding="utf-8")
+    assert load_common_foods(path) == {"13039", "7000"}  # ligne vide ignorée
+    path.write_text("alim_code,aliment\n13039,Pomme\n13039,Pomme\n", encoding="utf-8")
+    with pytest.raises(ConfigError, match="deux fois"):
+        load_common_foods(path)
+    path.write_text("alim_code,aliment\n,Pomme\n", encoding="utf-8")
+    with pytest.raises(ConfigError, match="alim_code manquant"):
+        load_common_foods(path)
+    path.write_text("code,aliment\n1,Pomme\n", encoding="utf-8")
+    with pytest.raises(ConfigError, match="colonnes manquantes"):
+        load_common_foods(path)
+    with pytest.raises(ConfigError, match="introuvable"):
+        load_common_foods(tmp_path / "absent.csv")

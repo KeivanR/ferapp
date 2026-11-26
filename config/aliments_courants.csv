@@ -1,0 +1,246 @@
+alim_code,aliment
+13039,"Pomme, chair et peau, crue"
+13037,"Poire, chair et peau, crue"
+13005,"Banane, chair sans peau, crue"
+13034,"Orange, chair sans peau, sans pépins, crue"
+13024,"Clémentine ou mandarine, chair sans peau, sans pépins, crue"
+13040,"Pomelo (dit Pamplemousse), chair sans peau, sans pépins, cru"
+13009,"Citron, chair sans peau, sans pépins, cru"
+13021,"Kiwi, chair sans peau, avec pépins, cru"
+13014,"Fraise, crue"
+13015,"Framboise, crue"
+13028,"Myrtille, crue"
+13008,"Ceriser, chair et peau, sans noyau, crue"
+13000,"Abricot, dénoyauté, cru"
+13398,"Pêche, chair sans peau, sans noyau, crue (aliment moyen)"
+13148,"Nectarine ou brugnon, jaune, chair et peau, sans noyau, crue"
+13100,"Prune, sans noyau, crue"
+13395,Raisin cru (aliment moyen)
+13026,"Melon cantaloup (par ex.: Charentais), chair sans peau, sans pépins, cru"
+13036,"Pastèque, chair sans peau, sans pépins, crue"
+13002,"Ananas, chair sans peau, cru"
+13025,"Mangue, chair sans peau, sans noyau, crue"
+13012,"Figue, crue"
+13018,"Grenade, chair sans peau, avec pépins, crue"
+13016,"Fruit de la passion ou maracudja, chair sans peau, avec pépins, cru"
+13023,"Litchi, chair sans peau, sans noyau, cru"
+13004,"Avocat, chair sans peau, sans noyau, cru"
+15006,"Noix de coco, chair, fraîche"
+13001,"Abricot, dénoyauté, sec"
+13046,Raisin sec
+13042,"Pruneau, sans noyau, sec"
+13011,"Datte, chair et peau, sans noyau, sèche"
+13013,"Figue, sèche"
+13038,"Compote de pomme, préemballée"
+20385,"Tomate sans précision, crue (aliment moyen)"
+20172,"Tomate cerise, crue"
+20009,"Carotte, crue"
+20306,"Carotte, bouillie/cuite à l'eau, fondante"
+20021,"Courgette, chair et peau, cuite"
+20002,"Aubergine, cuite"
+20041,"Poivron, vert, jaune ou rouge, cru"
+20019,"Concombre, chair et peau, cru"
+25604,"Salade verte, crue, sans assaisonnement"
+20099,"Mâche, crue"
+20217,"Roquette, crue"
+20027,"Épinard, cuit"
+20059,"Épinard, cru"
+20351,"Brocoli, cuit (aliment moyen)"
+20312,"Chou-fleur, cuit à la vapeur"
+20015,"Chou vert, cuit"
+20014,"Chou rouge, cru"
+20309,"Chou de Bruxelles, bouilli/cuit à l'eau"
+20346,"Chou kale, cru"
+20320,"Haricot vert, bouilli/cuit à l'eau"
+20037,"Petits pois, cuits"
+20040,"Poireau, cuit"
+20035,"Oignon, cuit"
+20034,"Oignon, cru"
+11000,"Ail, cru"
+20097,"Échalote, crue"
+20056,"Champignon de Paris ou champignon de couche, cru"
+20125,"Champignon de Paris ou champignon de couche, sauté/poêlé, sans matière grasse"
+20045,"Radis rouge, cru"
+20003,"Betterave rouge, cuite"
+20023,"Céleri branche, cru"
+20025,"Céleri-rave, cuit"
+20356,"Fenouil, cuit (aliment moyen)"
+20349,"Asperge, bouillie/cuite à l'eau (aliment moyen)"
+20000,"Artichaut, cuit"
+20096,"Potiron, cuit"
+20292,"Courge butternut (doubeurre), chair sans peau, cuite"
+20291,"Potimarron, chair sans peau, cuit à l'étouffée"
+20033,"Navet, cuit"
+20325,"Panais, cuit à l'étouffée"
+20026,"Endive, crue"
+20066,"Maïs doux, appertisé, égoutté"
+4102,"Patate douce, cuite"
+4003,"Pomme de terre, bouillie/cuite à l'eau"
+4002,"Pomme de terre, sans peau, rôtie/cuite au four"
+4032,"Frites de pommes de terre, surgelées, cuites en friteuse"
+4047,Purée de pomme de terre (aliment moyen)
+20022,"Cresson de fontaine, cru"
+11014,"Persil, frais"
+11033,"Basilic, frais"
+11003,"Ciboule ou ciboulette, fraîche"
+11094,"Coriandre, fraiche"
+11027,"Menthe, fraîche"
+11074,"Gingembre, racine fraîche"
+20360,"Lentille, bouillie/cuite à l'eau (aliment moyen)"
+20589,"Lentille corail, bouillie/cuite à l'eau"
+20507,"Pois chiche, bouilli/cuit à l'eau"
+20503,"Haricot rouge, bouilli/cuit à l'eau"
+20502,"Haricot blanc, bouilli/cuit à l'eau"
+20513,"Haricot flageolet, bouilli/cuit à l'eau"
+20506,"Pois cassé, bouilli/cuit à l'eau"
+20500,"Fève, bouillie/cuite à l'eau"
+20901,"Soja, graine entière"
+20904,"Tofu nature, préemballé"
+20917,Tempeh
+9811,"Pâtes sèches, standard, cuites, sans sel ajouté"
+9871,"Pâtes sèches, au blé complet, cuites, sans sel ajouté"
+9104,"Riz blanc, cuit, sans sel ajouté"
+9103,"Riz complet, cuit, sans sel ajouté"
+9683,"Semoule ou graine de couscous, cuite, sans sel ajouté"
+9691,"Boulgour de blé, cuit, sans sel ajouté"
+9341,"Quinoa, bouilli/cuit à l'eau, sans sel ajouté"
+9380,"Sarrasin complet, cru"
+32140,Flocons d'avoine
+32004,Muesli (aliment moyen)
+32003,Céréales pour petit déjeuner (aliment moyen)
+7000,Pain (aliment moyen)
+7110,Pain complet ou intégral (à la farine T150)
+7200,"Pain de mie blanc, préemballé"
+7125,Pain de seigle et froment
+7300,Biscotte classique
+7352,Galette de riz complet soufflé
+9436,Farine de blé tendre ou froment T55 (pour pains)
+7603,"Croissant, sans précision (aliment moyen)"
+7730,"Pain au chocolat, artisanal"
+7746,"Brioche, sans précision (aliment moyen)"
+23799,"Crêpe, nature, préemballée, rayon frais"
+7815,"Tortilla souple (à garnir), à base de blé"
+25516,Pizza (aliment moyen)
+22010,Oeuf dur
+22000,Oeuf cru
+22500,"Omelette nature, faite maison"
+36018,"Poulet, filet sans peau grillé/poêlé"
+36006,"Poulet, cuisse, viande rôtie/cuite au four"
+36306,"Dinde, escalope grillée/poêlée"
+6259,"Boeuf, steak haché, cuit (aliment moyen)"
+6200,"Boeuf, steak ou bifteck grillé/poêlé"
+6230,"Boeuf, à bourguignon ou pot-au-feu, cuit"
+6101,Boeuf braisé
+6520,"Veau, escalope cuite"
+28101,"Porc, côte grillée/poêlée"
+28301,"Porc, rôti cuit"
+21503,"Agneau, gigot rôti/cuit au four"
+28902,"Jambon cuit, supérieur, découenné"
+28800,Jambon cru
+28504,"Lardon nature, cuit"
+30011,Saucisse de Toulouse cuite
+30155,"Merguez, boeuf et mouton, cuite"
+30300,Saucisson sec
+8332,Pâté (aliment moyen)
+40109,"Foie, volaille, cuit"
+40107,"Foie, veau, cuit"
+8704,"Boudin noir, grillé/poêlé"
+36205,"Canard, magret grillé/poêlé"
+34002,"Lapin, viande cuite"
+25996,"Saumon, cuit, sans précision (aliment moyen)"
+26037,Saumon fumé
+26039,"Thon, au naturel, appertisé, égoutté"
+26041,"Thon, rôti/cuit au four"
+25997,"Cabillaud, cuit, sans précision (aliment moyen)"
+26192,"Lieu jaune ou colin, cuit"
+26034,"Sardine, à l'huile, appertisée, égouttée"
+26019,"Maquereau, rôti/cuit au four"
+27006,"Truite, rôtie/cuite au four"
+10007,"Crevette, cuite"
+10013,"Moule, bouillie/cuite à l'eau"
+10035,"Huître creuse, crue"
+10037,"Calmar ou calamar ou encornet, bouilli/cuit à l'eau"
+26046,"Surimi, bâtonnets, tranche ou râpé saveur crabe"
+19033,Lait demi-écrémé (aliment moyen)
+19016,Lait entier (aliment moyen)
+19050,"Lait écrémé, UHT"
+19593,"Yaourt ou lait fermenté, nature"
+19860,Yaourt à la grecque nature
+19646,"Fromage blanc, nature, 2-3% MG"
+19664,"Fromage frais type petit suisse, nature, 4% MG environ"
+16400,"Beurre à 80% MG minimum, doux"
+19410,"Crème 30% MG, épaisse, rayon frais"
+19402,"Crème ou spécialité à base de crème légère, sans précision sur la teneur en matière grasse (aliment moyen)"
+12115,Emmental ou emmenthal
+12110,Comté
+12007,Camembert au lait pasteurisé
+12021,Brie de Meaux
+12500,Roquefort (fromage de brebis)
+19590,Mozzarella au lait de vache
+12066,"Feta, au lait de brebis 70% minimum et lait de chèvre 30% maximum"
+12120,Parmesan
+12803,"Fromage de chèvre lactique affiné, type palet, crottin ou bûchette"
+12729,Edam
+12736,Gouda
+19585,Ricotta
+12749,Raclette (fromage)
+12045,Reblochon
+12300,Fromage fondu en tranchettes
+17270,Huile d'olive vierge extra
+17130,Huile de colza
+17440,Huile de tournesol
+11054,"Mayonnaise (70% MG min.), préemballée"
+11110,"Sauce vinaigrette (50 à 75% d'huile), préemballée"
+11008,"Ketchup, préemballé"
+11013,Moutarde
+11104,"Sauce soja, préemballée"
+31016,Sucre blanc
+31008,Miel
+30999,"Confiture ou marmelade, tout type de fruits, sans précision sur la teneur en sucres (aliment moyen)"
+31032,Pâte à tartiner chocolat et noisette
+31074,"Chocolat noir 70 % de cacao environ, de dégustation, tablette"
+31004,"Chocolat au lait, tablette"
+11058,"Sel blanc alimentaire, iodé, non fluoré (marin, ignigène ou gemme)"
+11015,"Poivre noir, poudre"
+11042,"Cumin, graine"
+11005,"Curry, poudre"
+11025,"Cannelle, poudre"
+15000,"Amande, avec peau, sans sel ajouté"
+15005,"Noix, cerneau, séchée"
+15004,"Noisette, sans sel ajouté"
+15019,"Noix de cajou, grillée, salée"
+15002,"Cacahuète, grillée, salée"
+15009,"Pistache, grillée, salée"
+15008,"Noix du Brésil ou noix d'Amazonie, sans sel ajouté"
+15034,"Lin, graine"
+15047,"Chia, graine, séchée"
+15064,"Courge, graine, séchée"
+15011,"Tournesol, graine"
+15010,"Sésame, graine"
+15202,Beurre de cacahuète ou pâte d'arachide
+11086,"Spiruline (Spirulina sp.), séchée ou déshydratée"
+18066,Eau du robinet
+18044,Eau minérale (aliment moyen)
+18004,"Café, non instantané, sans sucres ajoutés, prêt à boire"
+18020,"Thé infusé, sans sucres ajoutés"
+18022,"Tisane infusée ou infusion, sans sucres ajoutés"
+2070,"Jus d'orange, pur jus"
+2074,"Jus de pomme, pur jus"
+18113,"Boisson au soja, préemballée (aliment moyen)"
+18899,"Boisson à l'avoine, nature, sans sucres ajoutés, non enrichie, préemballée"
+18111,"Boisson à l'amande, préemballée (aliment moyen)"
+18063,"Cola, sans précision sur la teneur en sucres et édulcorants (aliment moyen)"
+2004,Jus de fruits (aliment moyen)
+5214,Vin rouge
+5215,Vin blanc sec
+5001,"Bière ""coeur de marché"" (4-5° alcool)"
+5006,Cidre brut
+24001,Biscuit sec nature
+24632,"Madeleine ordinaire, préemballée"
+24684,"Cookie au chocolat, préemballé"
+23000,Gâteau (aliment moyen)
+39527,"Glace ou crème glacée, bac ou pot (aliment moyen)"
+39505,"Crème dessert, appertisée (aliment moyen)"
+4004,Chips de pommes de terre nature ou aromatisées
+9230,"Pop-corn ou maïs éclaté, à l'huile, salé"
+31113,Barre céréalière aux fruits

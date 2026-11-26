@@ -26,7 +26,8 @@ ruff check . && ruff format . # vérifie le code et le remet en forme (pip insta
   - un profil existe déjà -> la page principale s'ouvre directement ;
   - premier lancement, aucun profil enregistré -> un écran de bienvenue invite à créer son profil avant de
     proposer quoi que ce soit d'autre (bouton « Remplir mon profil »).
-- **Barre du bas** : cinq onglets, toujours accessibles une fois le profil créé :
+- **Barre du bas** : cinq onglets (Accueil, Semaine, Recettes, Aliments, Ressources), toujours accessibles une fois le
+  profil créé :
   - **Accueil** : la page du jour (cercles, saisie des repas, repas du jour). Sous le titre, les flèches ‹ ›
     passent à la veille / au lendemain, et toucher la date ouvre un calendrier pour aller à n'importe quel jour
     passé (jusqu'à 5 ans, pas dans le futur) : on y ajoute, corrige ou supprime les repas exactement comme
@@ -41,25 +42,42 @@ ruff check . && ruff format . # vérifie le code et le remet en forme (pip insta
     Toucher une case remplie ouvre le détail du nutriment pour ce jour-là, comme un cercle de l'accueil (avec un
     bouton « Modifier les repas de ce jour ») ; toucher un jour (en-tête de colonne) ou une case vide « – » ouvre
     l'accueil sur ce jour-là pour ajouter ou modifier ses repas ;
-  - **Comparer** : on cherche un aliment (ou on touche un raccourci « souvent noté ») et on voit ce qu'il
-    apporte pour chaque nutriment suivi ; on peut en ajouter jusqu'à 4 (`compare_max_foods`) pour les comparer.
-    Une carte par nutriment, une barre horizontale par aliment : sa longueur est la part de l'apport journalier
-    recommandé, sur la même échelle pour toutes les cartes, et la valeur exacte est écrite à droite (en gras pour
-    l'aliment qui en apporte le plus). Chaque aliment a une couleur et une lettre (A, B, C...) rappelées devant
-    chaque barre, et les garde quand on en retire un autre. Un bouton bascule entre « Pour 100 g » et « Par
-    portion » (l'unité familière de chaque aliment, ex. 1 fruit). Une barre pleine vaut 100 % de l'apport
-    recommandé (moins si tous les apports sont petits) ; au-delà, elle est suivie d'un chevron
-    (`compare_scale_max`). La comparaison est gardée tant que l'app reste ouverte ;
-  - **Mes aliments** (« Aliments » dans la barre) : tous les aliments que tu as créés, par ordre alphabétique (avec un champ de recherche à
-    partir de 6, `my_foods_search_min`), et le bouton « Nouvel aliment ». Chaque ligne indique s'il s'agit d'une
-    recette ou de nutriments saisis à la main, ses unités et combien de fois il a été noté. Toucher un aliment ouvre
-    sa fiche, en lecture seule : sa recette (ingrédients, grammages, poids final), ses unités, ses teneurs pour
-    100 g et où il sert. C'est depuis cette fiche qu'on le modifie ou le supprime. « Modifier » ouvre le même
-    formulaire qu'à la création, prérempli : nom, nutriments ou ingrédients, poids final, unités (on peut en
-    retirer et en ajouter). Un renommage est répercuté partout (repas déjà notés, recettes qui l'utilisent, unités),
-    et de nouvelles teneurs mettent à jour les recettes qui l'utilisent ; une recette ne peut pas se contenir
-    elle-même. « Supprimer » retire l'aliment après confirmation, avec les repas où il est noté ; elle est refusée
-    tant qu'une recette l'utilise (il faut d'abord le retirer de la recette) ;
+  - **Recettes** : les recettes du catalogue (une trentaine, dans `config/recettes.toml`) et tes recettes perso
+    (en orange), classées selon ce qu'elles apportent pour **un ou plusieurs nutriments** choisis avec le bouton
+    « Classer par » : un nutriment -> par quantité ; plusieurs -> par la part moyenne de leurs repères couverte
+    (chaque nutriment plafonné à 100 %), avec le détail nutriment par nutriment sous chaque recette. Une flèche
+    inverse l'ordre (les moins riches d'abord, ex. pour le sel), et un bouton compare « Pour 100 g » ou « Par
+    portion » (1 part). Recherche par nom, filtre par catégorie (Plat, Entrée, Soupe...) ou « Mes recettes », et
+    bouton « Ajouter » pour créer une recette ;
+  - **Aliments** : tous les aliments, table Ciqual et aliments perso, classés par leur teneur en **un nutriment**
+    choisi (« Classer par »), pour 100 g ou pour une portion habituelle, dans un sens ou dans l'autre. Comme ils
+    sont nombreux, chaque aliment tient sur **une ligne serrée**, sous un en-tête de colonnes : une pastille de
+    couleur (repère atteint, en cours, maximum dépassé...), le nom (coupé par « … » s'il est trop long : la fiche
+    le donne en entier), la portion en mode « Portion », la quantité et la part du repère, et la case « comparer ».
+    Par défaut, **toute la table Ciqual** est listée (~1500 aliments, ex. la spiruline), mais **un seul aliment
+    par famille de variantes**, plus tes aliments perso. La famille est le début du nom, jusqu'à la première
+    virgule (« Carotte, crue », « Carotte, cuite »... -> Carotte), ou un des préfixes de `family_prefixes`
+    (« Pomme Golden », « Pomme Gala »... -> Pomme). Elle est représentée par ses aliments listés dans
+    `config/aliments_courants.csv` (~240 aliments du quotidien, ex. la carotte crue ET cuite), sinon par son
+    « (aliment moyen) », sinon par le nom le plus court (hors produits préemballés, appertisés...). Pour qu'une
+    autre variante représente sa famille, ajoute sa ligne dans `aliments_courants.csv`. Section `[foods_tab]` de
+    `config/config.toml` : `mode` = `"familles"`, `"courants"` (seulement `aliments_courants.csv`), `"moyens"`
+    (les « (aliment moyen) », ~160) ou `"tous"` (les ~2900 aliments) ; logique dans `foods_tab.py`. Recherche par nom, filtre
+    « Mes aliments », et bouton « Ajouter » pour créer un aliment. La liste affiche les 50 premiers
+    (`list_page_size`), puis « Voir plus » ;
+  - **Fiche d'un aliment ou d'une recette** : toucher une ligne l'ouvre : d'où il vient (table Ciqual, catalogue
+    de recettes, ou aliment perso), sa recette s'il en a une, ses unités, ses teneurs pour 100 g et pour une
+    portion, et combien de fois il a été noté. Pour un aliment ou une recette perso, c'est ici qu'on le **modifie**
+    (même formulaire qu'à la création, prérempli ; un renommage est répercuté partout, et de nouvelles teneurs
+    mettent à jour les recettes qui l'utilisent) ou qu'on le **supprime** (après confirmation, avec les repas où il
+    est noté ; refusé tant qu'une recette l'utilise) ;
+  - **Comparer** : dans les onglets Aliments et Recettes, la case à droite de chaque ligne (ou le bouton
+    « Comparer » d'une fiche) met l'élément de côté ; un bouton flottant « Comparer (n) » ouvre alors la
+    comparaison, jusqu'à 4 éléments (`compare_max_foods`), aliments et recettes mélangés. Une carte par nutriment,
+    une barre horizontale par élément : sa longueur est la part du repère, sur la même échelle pour toutes les
+    cartes, et la valeur exacte est écrite à droite. Chaque élément a une couleur et une lettre (A, B, C...)
+    rappelées devant chaque barre. Un bouton bascule entre « Pour 100 g » et « Par portion ». La sélection est
+    gardée tant que l'app reste ouverte ;
   - **Ressources** : des liens utiles (carence en fer, recommandations alimentaires, sources des données) et une
     FAQ dépliable, question par question. Tout ce contenu est dans `config/ressources.toml`.
 - **Profil** : l'icône en haut de la page principale ouvre une **fiche en lecture seule** : qui tu es, puis une
@@ -79,7 +97,7 @@ ruff check . && ruff format . # vérifie le code et le remet en forme (pip insta
   - *sans repère* (glucose, fructose, lactose, amidon, cholestérol...) : seule la quantité du jour est affichée.
 
   Cette règle vaut partout : cercles de l'accueil, cases et moyennes de l'onglet Semaine, détail d'un nutriment,
-  barres de l'onglet Comparer.
+  barres de la comparaison.
 - **Cercles de complétion** : juste sous le titre, un cercle par nutriment suivi. Jusqu'à 6 nutriments suivis, ils forment une grille centrée ; au-delà, ils
   restent sur 2 lignes (`ring_rows_max`) et on fait glisser la bande vers la gauche pour voir les autres — les
   premiers de la liste sont toujours visibles, et le repas du jour reste à l'écran. Leur taille dépend du nombre de
@@ -90,11 +108,18 @@ ruff check . && ruff format . # vérifie le code et le remet en forme (pip insta
   apporte ; la liste en dessous donne pour chaque couleur l'aliment, la quantité apportée et la part de l'apport
   recommandé. Au-delà de 7 aliments, les plus petits apports sont regroupés en « Autres aliments » (gris).
   Toucher en dehors de la carte, ou la croix, la ferme.
-- **Saisir un repas** : tape l'aliment (suggestions pendant la frappe — tes aliments personnalisés en tête, puis le
-  ou les « aliment moyen » correspondants s'il y en a, ex. « Pain (aliment moyen) » en tapant « pain », puis les noms
-  les plus courts), puis la quantité dans la barre « Quantité » et appuie sur **Entrée** : l'aliment est ajouté au
-  repas du jour (il n'y a pas de bouton de validation). La barre « Quantité » n'apparaît qu'une fois un aliment
-  choisi (clic sur une suggestion, ou Entrée dans le champ aliment, qui prend la 1re suggestion) et disparaît après l'ajout.
+- **Saisir un repas** : touche le champ « Aliment » : la recherche s'ouvre **en haut de l'écran**, par-dessus la
+  page floutée, pour que ses suggestions restent visibles au-dessus du clavier du téléphone. Tant que rien n'est
+  tapé, elle propose les aliments que tu notes le plus souvent ; pendant la frappe, les suggestions mettent tes
+  aliments personnalisés en tête, puis le ou les « aliment moyen » correspondants s'il y en a (ex. « Pain (aliment
+  moyen) » en tapant « pain »), puis les noms les plus courts. Touche une suggestion (ou Entrée : l'aliment tapé
+  s'il existe, sinon la 1re suggestion) ; si rien ne correspond, la recherche propose d'ajouter un nouvel aliment.
+  Toucher en dehors la ferme. Une fois l'aliment choisi, la barre « Quantité » apparaît **juste dessous, dans la
+  recherche** (toujours au-dessus du clavier), avec le curseur dedans : tape la quantité et appuie sur **Entrée**
+  — l'aliment est ajouté au repas du jour (il n'y a pas de bouton de validation) et la recherche se ferme. Retaper
+  un nom ramène les suggestions ; rouvrir la recherche après l'avoir fermée reprend à la quantité. La même
+  recherche (sans la quantité) sert dans l'écran Comparer, pour corriger une entrée et pour les ingrédients d'une
+  recette.
   La barre « Quantité » affiche à droite l'unité utilisée ; la petite flèche déroule la liste des unités, chacune
   avec son équivalent (« fruit (≈ 75 g) »). L'unité présélectionnée est celle que tu as utilisée la dernière fois pour cet
   aliment (grammes compris) ; pour un aliment jamais saisi, c'est son unité par défaut (pas les grammes). « Grammes » est toujours proposé ; à côté,
@@ -107,11 +132,11 @@ ruff check . && ruff format . # vérifie le code et le remet en forme (pip insta
   on corrige son poids pour soi (ex. « fruit » = 100 g si tes kiwis sont gros).
 - **Nutriment principal** : sous chaque entrée s'affiche le nutriment (parmi ceux choisis dans le profil) dont elle
   couvre la plus grande part de l'apport journalier recommandé, avec la quantité ingérée.
-- **Ajouter** (aliment absent de la liste) : le bouton « Ajouter », sous la quantité, ouvre l'écran « Ajouter un
+- **Ajouter** (aliment absent de la liste) : le bouton « Ajouter », sous le champ « Aliment », ouvre l'écran « Ajouter un
   aliment », qui explique en quelques mots à quoi il sert. On y crée un aliment personnalisé, soit en saisissant ses
   teneurs pour 100 g (case vide = 0), soit comme une recette (liste d'aliments avec leurs grammages, poids final
   facultatif). Il apparaît en orange (« · perso ») et en tête des suggestions ; le nom doit être unique.
-  Une recette est recalculée quand on modifie un de ses ingrédients perso (onglet Mes aliments).
+  Une recette est recalculée quand on modifie un de ses ingrédients perso.
   Deux champs facultatifs permettent d'y définir tout de suite une première unité familière (ex. « part » = 250 g) ;
   d'autres pourront être ajoutées plus tard depuis l'écran principal. Les ingrédients d'une recette, eux, se
   saisissent toujours en grammes (pas d'unité à ce niveau).
@@ -123,13 +148,18 @@ ruff check . && ruff format . # vérifie le code et le remet en forme (pip insta
 
 Tout ce qui se règle sans toucher au code est dans `config/` : `config.toml` (tableau ci-dessous),
 `unites_par_defaut.csv` (l'unité par défaut de chaque aliment, voir « Unités par défaut ») et `ressources.toml`
-(liens et FAQ de l'onglet « Ressources », voir « Modifier les ressources et la FAQ »).
+(liens et FAQ de l'onglet « Ressources », voir « Modifier les ressources et la FAQ »), `recettes.toml` (le catalogue
+de l'onglet « Recettes », voir « Modifier le catalogue de recettes ») et `aliments_courants.csv` (les aliments
+du quotidien, qui représentent leur famille dans l'onglet « Aliments » : une ligne `alim_code,aliment` par
+aliment ; le code fait foi, le nom n'est là que pour s'y retrouver ; un code absent de `foods.csv` est signalé au
+démarrage et ignoré).
 
 | Section | Contenu |
 | --- | --- |
-| `[app]` | titre, phrase d'accroche et durée de la page de démarrage, fichier d'aliments (`foods.csv`), nombre de suggestions affichées, années d'historique du calendrier (`history_years`), nombre minimal de semaines consultables (`weeks_min`), seuil d'apparition de la recherche dans Mes aliments (`my_foods_search_min`), nombre d'aliments comparés et de raccourcis dans l'onglet Comparer (`compare_max_foods`, `compare_suggestions`) |
+| `[app]` | titre, phrase d'accroche et durée de la page de démarrage, fichier d'aliments (`foods.csv`), nombre de suggestions affichées, années d'historique du calendrier (`history_years`), nombre minimal de semaines consultables (`weeks_min`), lignes affichées avant « Voir plus » dans les onglets Aliments et Recettes (`list_page_size`), nombre d'aliments comparés et de raccourcis de l'écran Comparer (`compare_max_foods`, `compare_suggestions`) |
 | `[profile]` | âge par défaut, âges min/max acceptés, tranche d'âge où « règles » est coché par défaut, groupes de nutriments suivis par un nouveau profil (`default_groups`) |
-| `[display]` | taille et épaisseur des cercles, nombre maximal de lignes de cercles (`ring_rows_max`), couleurs (en cours / atteint / aliment perso, nutriment à limiter `color_limit`, sans repère `color_info`), seuil « apport bas » de l'onglet Semaine (`low_threshold`, en %, et `color_low`), couleurs des aliments dans le détail d'un cercle (`chart_colors`, `chart_color_other`), glissement du calendrier de la semaine (`swipe_switch_fraction`, `swipe_switch_speed`, `swipe_snap_ms`, `week_arrow_ms`), échelle maximale des barres de l'onglet Comparer (`compare_scale_max`) |
+| `[display]` | taille et épaisseur des cercles, nombre maximal de lignes de cercles (`ring_rows_max`), couleurs (en cours / atteint / aliment perso, nutriment à limiter `color_limit`, sans repère `color_info`), seuil « apport bas » de l'onglet Semaine (`low_threshold`, en %, et `color_low`), couleurs des aliments dans le détail d'un cercle (`chart_colors`, `chart_color_other`), glissement du calendrier de la semaine (`swipe_switch_fraction`, `swipe_switch_speed`, `swipe_snap_ms`, `week_arrow_ms`), échelle maximale des barres de l'écran Comparer (`compare_scale_max`) |
+| `[foods_tab]` | aliments listés par l'onglet Aliments : un par famille, courants, moyens ou tous (`mode`), préfixes qui regroupent une famille (`family_prefixes`) |
 | `[foods_build]` | réglages de `build_foods.py` : groupe requis, traitement de `< x` et de `traces` |
 | `[groups."<nom>"]` | facultatif, un bloc par groupe de nutriments : la phrase (`description`) et l'icône (`icon`) affichées dans le profil |
 | `[nutrients.<clé>]` | un bloc par nutriment : nom, unité, groupe, colonne du CSV, colonnes Ciqual, **repère** (`reference`, facultatif) et son sens (`goal`) |
@@ -172,7 +202,10 @@ nutrition_app/
 ├── nutrition.py         logique métier : profil, aliments, unités, calculs (testée, sans Flet)
 ├── custom_foods.py      aliments perso déjà créés : modifier, renommer partout, supprimer (testé)
 ├── journal.py           journal des repas : lire, ajouter, modifier, supprimer, pour n'importe quel jour (testé)
-├── comparison.py        comparaison d'aliments pour l'onglet « Comparer » (testée, sans Flet)
+├── comparison.py        comparaison d'aliments pour l'écran « Comparer » (testée, sans Flet)
+├── catalog.py           catalogue de recettes : calcule chaque recette de config/recettes.toml (testé)
+├── ranking.py           classe aliments et recettes par nutriment(s) (testé, sans Flet)
+├── foods_tab.py         aliments listés par l'onglet Aliments : un par famille... (testé, sans Flet)
 ├── history.py           calculs sur plusieurs jours pour l'onglet « Semaine » (testés, sans Flet)
 ├── storage.py            sauvegarde locale (JSON) du profil, du journal, des aliments perso
 ├── build_foods.py         convertit la table Ciqual .xlsx en foods.csv (à lancer à la main)
@@ -182,7 +215,9 @@ nutrition_app/
 ├── config/                 fichiers de réglages, à éditer à la main
 │   ├── config.toml           apports de référence, nutriments, affichage...
 │   ├── unites_par_defaut.csv  unité familière par défaut de chaque aliment (+ son poids en grammes)
-│   └── ressources.toml       liens utiles et FAQ de l'onglet « Ressources »
+│   ├── ressources.toml       liens utiles et FAQ de l'onglet « Ressources »
+│   ├── recettes.toml         catalogue de recettes de l'onglet « Recettes »
+│   └── aliments_courants.csv aliments du quotidien : représentants préférés dans l'onglet « Aliments »
 ├── tests/                  tests automatiques (lancer « pytest » depuis la racine)
 │   ├── test_nutrition.py     tests de nutrition.py et build_foods.py
 │   ├── test_config.py        tests de config.py
@@ -190,6 +225,9 @@ nutrition_app/
 │   ├── test_custom_foods.py  tests de custom_foods.py
 │   ├── test_history.py       tests de history.py
 │   ├── test_comparison.py    tests de comparison.py
+│   ├── test_catalog.py       tests de catalog.py et de config/recettes.toml
+│   ├── test_ranking.py       tests de ranking.py
+│   ├── test_foods_tab.py     tests de foods_tab.py
 │   ├── test_dates.py         tests de ui/dates.py
 │   ├── test_navigation.py    cohérence des onglets de la barre du bas
 │   └── foods_demo.csv        mini-base utilisée par les tests
@@ -199,18 +237,21 @@ nutrition_app/
     ├── style.py                      réglages de l'interface lus depuis config.toml (couleurs, tailles, durées, limites)
     ├── dates.py                      dates en français (« Hier », « Mardi 23 septembre », semaines...)
     ├── layout.py                     show_screen() : affiche un écran (barres du haut et du bas, marges) ;
-    │                                  show_popup() : une carte par-dessus la page floutée
+    │                                  show_popup() : une carte par-dessus la page floutée (au centre, ou en haut)
+    ├── food_search.py                recherche d'un aliment, en haut de l'écran (suggestions au-dessus du clavier)
     ├── navigation.py                 barre du bas : la liste des onglets (TABS)
-    ├── widgets.py                     petits widgets réutilisés (saisie d'un aliment, d'une quantité en
+    ├── widgets.py                     petits widgets réutilisés (suggestion d'aliment, saisie d'une quantité en
     │                                  grammes ou en unité familière, formatage)
     ├── splash.py                      écran de démarrage
     ├── welcome.py                      écran de bienvenue (premier lancement)
     ├── profile_view.py                  fiche du profil (lecture seule)
     ├── profile_edit.py                   formulaire du profil
-    ├── custom_food.py                     écran « Ajouter / Modifier un aliment »
-    ├── compare.py                          onglet Comparer (recherche, barres par nutriment)
-    ├── my_foods.py                         onglet Mes aliments (liste, recherche, nouvel aliment)
-    ├── food_detail.py                      fiche d'un aliment perso (recette, teneurs ; modifier, supprimer)
+    ├── custom_food.py                     écran « Ajouter / Modifier un aliment ou une recette »
+    ├── recipes.py                          onglet Recettes (classement par un ou plusieurs nutriments)
+    ├── foods.py                            onglet Aliments (classement par un nutriment)
+    ├── browse.py                           briques communes à ces deux onglets (classement, lignes, comparer)
+    ├── compare.py                          écran Comparer (barres par nutriment)
+    ├── food_detail.py                      fiche d'un aliment ou d'une recette (teneurs ; comparer, modifier, supprimer)
     ├── home.py                             onglet Accueil (saisie, cercles, repas) pour n'importe quel jour
     ├── rings.py                            cercles de l'accueil (grille, grand cercle à segments)
     ├── nutrient_detail.py                  détail d'un nutriment pour un jour (cercle agrandi, part de chaque aliment)
@@ -254,7 +295,12 @@ marge...) restent des constantes en haut de son fichier.
 | `custom_foods.py` | Aliments perso déjà créés : où ils servent, modification et renommage répercutés partout, suppression |
 | `journal.py` | Journal des repas : entrées d'un jour, ajout, modification, suppression (n'importe quel jour) |
 | `comparison.py` | Comparaison d'aliments : sélection, portion, part de l'apport recommandé, échelle des barres |
+| `catalog.py` | Catalogue de recettes : calcule les recettes de `config/recettes.toml` (teneurs, portion) |
+| `ranking.py` | Classement des aliments et des recettes par un ou plusieurs nutriments |
+| `foods_tab.py` | Aliments listés par l'onglet Aliments : un par famille de variantes, courants, moyens ou tous |
 | `history.py` | Logique sur plusieurs jours : semaines, taux par jour, moyennes (onglet « Semaine ») |
+| `config/recettes.toml` | **Catalogue de recettes** de l'onglet Recettes (à éditer à la main) |
+| `config/aliments_courants.csv` | **Aliments courants** : représentants préférés de leur famille dans l'onglet Aliments (à éditer à la main ou dans un tableur) |
 | `config/ressources.toml` | **Contenu de l'onglet Ressources** : liens utiles et FAQ (à éditer à la main) |
 | `foods.csv` | Base Ciqual convertie (valeurs pour 100 g), générée par `build_foods.py` |
 | `build_foods.py` | Convertit la table Ciqual `.xlsx` en `foods.csv` (à lancer sur ton ordinateur) |
@@ -265,7 +311,10 @@ marge...) restent des constantes en haut de son fichier.
 | `tests/test_journal.py` | Tests de la modification du journal |
 | `tests/test_custom_foods.py` | Tests de la modification / suppression des aliments perso |
 | `tests/test_history.py` | Tests des calculs de l'onglet « Semaine » |
-| `tests/test_comparison.py` | Tests des calculs de l'onglet « Comparer » |
+| `tests/test_comparison.py` | Tests des calculs de l'écran « Comparer » |
+| `tests/test_catalog.py` | Tests du catalogue de recettes (`catalog.py`, `config/recettes.toml`) |
+| `tests/test_ranking.py` | Tests du classement par nutriment(s) (`ranking.py`) |
+| `tests/test_foods_tab.py` | Tests des aliments listés par l'onglet Aliments (`foods_tab.py`) |
 | `tests/test_dates.py` | Tests des dates écrites en français (`ui/dates.py`) |
 | `tests/test_navigation.py` | Vérifie que chaque onglet de la barre du bas mène à un écran existant |
 | `.gitignore` | Ce que git doit ignorer : caches Python/pytest, `data/` (tes données perso quand tu lances l'app en local), sorties de `flet build`, table Ciqual `.xlsx`, archives `.zip` |
@@ -296,7 +345,7 @@ Nettoyage : `-` = manquant (compté 0), virgules décimales converties ; `traces
 3. Relance `build_foods.py` pour créer la colonne dans `foods.csv`.
 
 Aucun changement de code : la pastille du profil, le cercle de l'accueil, la ligne de la semaine et la carte de
-l'onglet Comparer se génèrent automatiquement. Un nouveau `group` crée une nouvelle carte dans le profil ; pour
+la comparaison se génèrent automatiquement. Un nouveau `group` crée une nouvelle carte dans le profil ; pour
 lui donner une phrase et une icône, ajoute un bloc `[groups."<nom>"]`.
 
 Les repères des macronutriments (protéines, glucides, lipides) sont des moyennes : les besoins réels dépendent du
@@ -331,6 +380,27 @@ pour les yaourts, « portion » 30 g pour les fromages), affinée aliment par al
 Ce sont de bons ordres de grandeur, pas des pesées : la ligne d'aide sous le champ affiche toujours l'équivalence
 utilisée, « + Nouvelle unité » permet de la corriger pour soi dans l'app, et une valeur fausse se corrige
 définitivement dans ce fichier (aucun code à toucher).
+
+## Modifier le catalogue de recettes
+
+Les recettes de l'onglet « Recettes » sont dans `config/recettes.toml`, à compléter sans toucher au code :
+
+```toml
+[[recipes]]
+name = "Soupe de lentilles"
+category = "Soupe"
+servings = 4                 # nombre de parts : 1 part = poids du plat / servings
+final_weight = 1200          # facultatif : poids du plat fini, s'il perd ou gagne de l'eau à la cuisson
+ingredients = [
+  ["Lentille verte, bouillie/cuite à l'eau", 400],   # nom EXACT d'un aliment de foods.csv, grammes
+  ["Carotte, bouillie/cuite à l'eau, fondante", 200],
+]
+```
+
+Chaque recette est calculée au démarrage à partir de ses ingrédients (`catalog.py`) et devient un aliment comme
+les autres : on peut la noter dans un repas (« 1 part »), la classer, la comparer. Un ingrédient introuvable ou
+un nom déjà pris donne un message qui cite la recette ; `tests/test_catalog.py` vérifie que le fichier livré
+correspond bien à `foods.csv`.
 
 ## Modifier les ressources et la FAQ
 

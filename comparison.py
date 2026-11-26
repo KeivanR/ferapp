@@ -89,16 +89,3 @@ def axis_max(ratios: list[float | None], cap: float) -> float:
     top = max((r for r in ratios if r is not None), default=0.0)
     steps = [s for s in AXIS_STEPS if s <= cap] or [cap]
     return next((s for s in steps if s >= top), steps[-1])
-
-
-def frequent_foods(journal: dict[str, list[dict]], foods: dict[str, dict], limit: int) -> list[str]:
-    """Les aliments les plus souvent notés dans le journal (du plus au moins fréquent, puis par
-    ordre alphabétique), parmi ceux qui existent encore : des raccourcis pour la comparaison."""
-    counts: dict[str, int] = {}
-    for entries in journal.values():
-        for entry in entries:
-            key = normalize(entry["food"])
-            if key in foods:
-                counts[key] = counts.get(key, 0) + 1
-    ranked = sorted(counts, key=lambda k: (-counts[k], k))
-    return [foods[k]["name"] for k in ranked[:limit]]

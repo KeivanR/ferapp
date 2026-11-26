@@ -1,8 +1,9 @@
 """Écran de création OU de modification d'un aliment personnalisé, saisi à la main (teneurs pour
 100 g) ou en recette (liste d'aliments existants avec leur grammage).
 
-  - création : `show_custom_food(ctx)` — bouton « Ajouter » de l'accueil, ou « Nouvel aliment »
-    de l'onglet Mes aliments ;
+  - création : `show_custom_food(ctx)` — bouton « Ajouter » de l'accueil (au choix : nutriments
+    ou recette) ; `show_custom_food(ctx, kind="manual")` — bouton « Ajouter » de l'onglet
+    Aliments ; `show_custom_food(ctx, kind="recipe")` — bouton « Ajouter » de l'onglet Recettes ;
   - modification : `show_custom_food(ctx, name="Soupe maison")` — bouton « Modifier » de la fiche
     de l'aliment (ui/food_detail.py).
     Le formulaire est prérempli ; un renommage ou de nouvelles teneurs s'appliquent aussi aux
@@ -21,9 +22,12 @@ from custom_foods import depends_on
 from nutrition import GRAMS_UNIT, NUTRIENTS, normalize, parse_grams, parse_nutrient_value, recipe_per100
 
 from .context import AppContext
+from .food_search import FoodSearch
 from .layout import show_screen
 from .style import COLOR_CUSTOM
-from .widgets import fmt, make_food_input, make_grams_input, validate
+from .widgets import fmt, make_grams_input, validate
+
+KIND_MANUAL, KIND_RECIPE = "manual", "recipe"
 
 
 def field_value(value: float | None) -> str:
@@ -33,22 +37,34 @@ def field_value(value: float | None) -> str:
     return f"{round(value, 4):g}".replace(".", ",")
 
 
-def intro_text(existing: dict | None, usage: dict) -> ft.Control:
-    """Phrase d'explication en haut de l'écran."""
+def intro_text(existing: dict | None, usage: dict, kind: str | None = None) -> ft.Control:
+    """Phrase d'explication en haut de l'écran (`kind` : type imposé d'un nouvel aliment)."""
     if existing is None:
+        if kind == KIND_RECIPE:
+            start = (
+                "Ajoute ta recette à partir des aliments qui la composent : ses nutriments sont calculés pour toi. "
+                "Elle apparaîtra ensuite "
+            )
+        elif kind == KIND_MANUAL:
+            start = (
+                "Un aliment manque dans la liste ? Ajoute-le ici en saisissant ses nutriments. Il apparaîtra ensuite "
+            )
+        else:
+            start = (
+                "Tu ne trouves pas un aliment dans la liste ? Ajoute-le ici, en saisissant ses nutriments "
+                "ou comme une recette faite d'autres aliments. Il apparaîtra ensuite "
+            )
         return ft.Text(
             spans=[
-                ft.TextSpan(
-                    "Tu ne trouves pas un aliment dans la liste ? Ajoute-le ici, en saisissant ses nutriments "
-                    "ou comme une recette faite d'autres aliments. Il apparaîtra ensuite "
-                ),
+                ft.TextSpan(start),
                 ft.TextSpan(
                     "en orange, avec la mention « perso »",
                     style=ft.TextStyle(color=COLOR_CUSTOM, weight=ft.FontWeight.W_600),
                 ),
                 ft.TextSpan(
                     ", en tête des suggestions quand tu le tapes, pour le distinguer des aliments de la base "
-                    "officielle. Tu retrouves tous tes aliments dans l'onglet «\u00a0Mes aliments\u00a0»."
+                    "officielle. Tu retrouves tes aliments dans l'onglet Aliments, et tes recettes dans "
+                    "l'onglet Recettes (« Mes aliments », « Mes recettes »)."
                 ),
             ],
             size=14,
@@ -65,15 +81,24 @@ def intro_text(existing: dict | None, usage: dict) -> ft.Control:
     return ft.Text("Corrige le nom, les nutriments ou la recette, puis enregistre." + applies, size=14)
 
 
+def screen_name(editing: bool, is_recipe: bool, kind: str | None) -> str:
+    """Titre de l'écran : « Ajouter une recette », « Modifier un aliment »..."""
+    what = "une recette" if (is_recipe and (editing or kind)) else "un aliment"
+    return f"Modifier {what}" if editing else f"Ajouter {what}"
+
+
 def show_custom_food(
     ctx: AppContext,
     name: str | None = None,
     back: Callable[[], None] | None = None,
     on_saved: Callable[[str], None] | None = None,
+    kind: str | None = None,
 ) -> None:
     """`name` : aliment perso à modifier (None = en créer un) ; `back` : retour (défaut : l'accueil) ;
     `on_saved(nom)` : appelé à la place de `back` après Enregistrer, avec le nom enregistré (qui a
-    pu changer) — sert à la fiche de l'aliment pour se rouvrir sous le bon nom."""
+    pu changer) — sert à la fiche de l'aliment pour se rouvrir sous le bon nom ; `kind`
+    (KIND_MANUAL ou KIND_RECIPE) : type imposé d'un nouvel aliment (sans le choix « nutriments /
+    recette »)."""
     page = ctx.page
     existing = ctx.custom_food(name) if name else None
     editing = existing is not None
@@ -85,7 +110,7 @@ def show_custom_food(
             page.update()
 
     name_field = ft.TextField(
-        label="Nom de l'aliment",
+        label="Nom de la recette" if kind == KIND_RECIPE and not editing else "Nom de l'aliment",
         hint_text="ex : soupe de lentilles maison",
         value=existing["name"] if editing else None,
         on_change=lambda e: clear_error(name_field),
@@ -130,7 +155,7 @@ def show_custom_food(
     )
 
     # --- Mode 1 : teneurs saisies à la main (pour 100 g) ---
-    per100 = existing["per100"] if editing and existing.get("kind") == "manual" else {}
+    per100 = existing["per100"] if editing and existing.get("kind") == KIND_MANUAL else {}
     value_fields = {
         n["key"]: ft.TextField(
             label=f"{n['label']} ({n['unit']})",
@@ -158,17 +183,21 @@ def show_custom_food(
     manual_col = ft.Column(manual_children, spacing=8)
 
     # --- Mode 2 : recette = liste d'aliments avec leur grammage ---
-    is_recipe = editing and existing.get("kind") == "recipe"
-    ingredients: list[dict] = [dict(i) for i in existing.get("ingredients", [])] if is_recipe else []
-    ing_food, ing_suggestions = make_food_input(ctx, lambda e: add_ingredient(), expand=True)
-    ing_food.label = "Ingrédient"
+    is_recipe = existing.get("kind") == KIND_RECIPE if editing else kind == KIND_RECIPE
+    saved = existing if editing and is_recipe else {}  # recette à modifier (rien à préremplir sinon)
+    ingredients: list[dict] = [dict(i) for i in saved.get("ingredients", [])]
     ing_grams = make_grams_input(ctx, lambda e: add_ingredient(), width=110)
+
+    async def focus_grams(name: str) -> None:
+        await ing_grams.focus()
+
+    ing_food = FoodSearch(ctx, focus_grams, label="Ingrédient", expand=True)
     ingredients_col = ft.Column(spacing=0)
     total_text = ft.Text("Aucun ingrédient pour l'instant.", color=ft.Colors.GREY_700)
     recipe_error = ft.Text("", color=ft.Colors.RED_700, size=12, visible=False)
     final_weight = ft.TextField(
         label="Poids final du plat (g), facultatif",
-        value=field_value(existing.get("final_weight")) if is_recipe else None,
+        value=field_value(saved.get("final_weight")),
         keyboard_type=ft.KeyboardType.NUMBER,
     )
     final_weight.on_change = lambda e: clear_error(final_weight)
@@ -191,18 +220,17 @@ def show_custom_food(
         page.update()
 
     def add_ingredient(e=None):
-        checked = validate(ctx, ing_food, ing_grams)
+        checked = validate(ctx, ing_food.field, ing_grams)
         if checked is None:
             return
         food, grams = checked
         if editing and depends_on(ctx.state["custom_foods"], food["name"], existing["name"]):
-            ing_food.error = "Cet aliment contient déjà la recette : une recette ne peut pas se contenir"
+            ing_food.field.error = "Cet aliment contient déjà la recette : une recette ne peut pas se contenir"
             page.update()
             return
         ingredients.append({"food": food["name"], "grams": grams})
         ing_food.value = ""
         ing_grams.value = ""
-        ing_suggestions.controls = []
         recipe_error.visible = False
         refresh_ingredients()
 
@@ -214,8 +242,7 @@ def show_custom_food(
     recipe_col = ft.Column(
         [
             ft.Text("Ajoute les aliments qui composent la recette", color=ft.Colors.GREY_700),
-            ft.Row([ing_food, ing_grams], vertical_alignment=ft.CrossAxisAlignment.START),
-            ing_suggestions,
+            ft.Row([ing_food.field, ing_grams], vertical_alignment=ft.CrossAxisAlignment.START),
             ft.OutlinedButton("Ajouter l'ingrédient", icon=ft.Icons.ADD, on_click=add_ingredient),
             ingredients_col,
             total_text,
@@ -232,20 +259,21 @@ def show_custom_food(
     )
 
     def on_mode_change(e=None):
-        manual_col.visible = mode.value == "manual"
-        recipe_col.visible = mode.value == "recipe"
+        manual_col.visible = mode.value == KIND_MANUAL
+        recipe_col.visible = mode.value == KIND_RECIPE
         page.update()
 
     mode = ft.RadioGroup(
-        value="recipe" if is_recipe else "manual",
+        value=KIND_RECIPE if is_recipe else KIND_MANUAL,
         on_change=on_mode_change,
         content=ft.Column(
             [
-                ft.Radio(value="manual", label="Saisir les nutriments"),
-                ft.Radio(value="recipe", label="Recette (à partir d'autres aliments)"),
+                ft.Radio(value=KIND_MANUAL, label="Saisir les nutriments"),
+                ft.Radio(value=KIND_RECIPE, label="Recette (à partir d'autres aliments)"),
             ],
             spacing=0,
         ),
+        visible=editing or kind is None,  # type imposé à la création : pas de choix à faire
     )
     manual_col.visible = not is_recipe
     recipe_col.visible = is_recipe
@@ -291,7 +319,7 @@ def show_custom_food(
             ok = False
 
         food: dict = {"name": name}
-        if mode.value == "manual":
+        if mode.value == KIND_MANUAL:
             values = {}
             for n in NUTRIENTS:
                 value = parse_nutrient_value(value_fields[n["key"]].value or "")
@@ -300,7 +328,7 @@ def show_custom_food(
                     ok = False
                 else:
                     values[n["key"]] = value
-            food.update(kind="manual", per100=values)
+            food.update(kind=KIND_MANUAL, per100=values)
         else:
             weight = None
             if (final_weight.value or "").strip():
@@ -314,7 +342,7 @@ def show_custom_food(
                 ok = False
             if ok:
                 food.update(
-                    kind="recipe",
+                    kind=KIND_RECIPE,
                     ingredients=[dict(i) for i in ingredients],
                     final_weight=weight,
                     per100=recipe_per100(ingredients, ctx.foods, weight),
@@ -357,13 +385,13 @@ def show_custom_food(
                     [
                         ft.IconButton(ft.Icons.ARROW_BACK, tooltip="Retour", on_click=lambda e: back()),
                         ft.Text(
-                            "Modifier un aliment" if editing else "Ajouter un aliment",
+                            screen_name(editing, is_recipe, kind),
                             size=24,
                             weight=ft.FontWeight.BOLD,
                         ),
                     ]
                 ),
-                intro_text(existing, ctx.food_usage(existing["name"]) if editing else {}),
+                intro_text(existing, ctx.food_usage(existing["name"]) if editing else {}, kind),
                 name_field,
                 *([ft.Text("Unités", weight=ft.FontWeight.W_600), units_col] if units else []),
                 ft.Row([unit_label_field, unit_grams_field], wrap=True, spacing=10, run_spacing=10),
@@ -380,7 +408,11 @@ def show_custom_food(
                 ft.Row(
                     [
                         ft.TextButton("Annuler", on_click=lambda e: back()),
-                        ft.FilledButton("Enregistrer" if editing else "Enregistrer l'aliment", on_click=save),
+                        ft.FilledButton(
+                            "Enregistrer" if editing or kind else "Enregistrer l'aliment",
+                            icon=ft.Icons.CHECK,
+                            on_click=save,
+                        ),
                     ],
                     alignment=ft.MainAxisAlignment.END,
                 ),

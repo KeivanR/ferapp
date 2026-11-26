@@ -1,0 +1,392 @@
+# ============================================================================
+#  Catalogue de recettes de l'onglet « Recettes ».
+#
+#  À compléter librement, sans toucher au code. Chaque recette est calculée au démarrage à
+#  partir de ses ingrédients (teneurs de foods.csv), puis proposée comme un aliment : on peut
+#  la noter dans un repas (« 1 part »), la classer par nutriment, la comparer.
+#  Vérifié au démarrage : un ingrédient introuvable, un nom en double... donnent un message
+#  qui cite la recette fautive.
+#
+#  Une recette :
+#    [[recipes]]
+#    name = "Nom affiché"                  (unique, et différent des aliments de foods.csv)
+#    category = "Plat"                     (sert de filtre dans l'onglet : Plat, Entrée, Soupe...)
+#    servings = 4                          (nombre de parts : 1 part = poids du plat / servings)
+#    final_weight = 900                    (facultatif : poids du plat fini en grammes, s'il
+#                                           perd ou gagne de l'eau à la cuisson ; sinon, la
+#                                           somme des ingrédients)
+#    ingredients = [
+#      ["Nom EXACT d'un aliment de foods.csv", grammes],
+#      ...
+#    ]
+#
+#  Conseil : choisis les ingrédients dans l'état où ils sont mangés (« ..., bouilli/cuit à
+#  l'eau », « ..., cuit ») plutôt que crus ou secs : le poids du plat reste alors juste.
+#  Les ingrédients sont ceux de la table Ciqual : les quantités sont des ordres de grandeur
+#  de recettes familiales, pour 4 personnes sauf mention contraire.
+# ============================================================================
+
+# ------------------------------------------------------------------- Plats
+[[recipes]]
+name = "Lentilles corail au curry et lait de coco"
+category = "Plat"
+servings = 4
+ingredients = [
+  ["Lentille corail, bouillie/cuite à l'eau", 600],
+  ["Lait de coco", 200],
+  ["Tomate, pelée, appertisée, au jus, non égouttée", 400],
+  ["Oignon, cuit", 100],
+  ["Ail, cru", 10],
+  ["Curry, poudre", 8],
+  ["Huile de colza", 15],
+  ["Riz basmati, cuit, sans sel ajouté", 600],
+]
+
+[[recipes]]
+name = "Chili sin carne"
+category = "Plat"
+servings = 4
+ingredients = [
+  ["Haricot rouge, bouilli/cuit à l'eau", 500],
+  ["Tomate, pelée, appertisée, au jus, non égouttée", 400],
+  ["Poivron rouge, cuit", 150],
+  ["Oignon, cuit", 100],
+  ["Maïs doux, appertisé, égoutté", 140],
+  ["Cumin, graine", 4],
+  ["Huile d'olive vierge extra", 15],
+  ["Riz complet, cuit, sans sel ajouté", 600],
+]
+
+[[recipes]]
+name = "Couscous aux légumes et pois chiches"
+category = "Plat"
+servings = 4
+ingredients = [
+  ["Semoule ou graine de couscous, cuite, sans sel ajouté", 600],
+  ["Pois chiche, bouilli/cuit à l'eau", 300],
+  ["Carotte, bouillie/cuite à l'eau, fondante", 200],
+  ["Courgette, chair et peau, cuite", 300],
+  ["Navet, bouilli/cuit à l'eau", 150],
+  ["Oignon, cuit", 100],
+  ["Huile d'olive vierge extra", 20],
+  ["Bouillon de légumes, déshydraté reconstitué", 400],
+]
+
+[[recipes]]
+name = "Tofu sauté aux légumes et riz complet"
+category = "Plat"
+servings = 4
+ingredients = [
+  ["Tofu nature, préemballé", 400],
+  ["Brocoli, cuit à la vapeur", 300],
+  ["Poivron rouge, cuit", 150],
+  ["Carotte, bouillie/cuite à l'eau, fondante", 150],
+  ["Sauce soja, préemballée", 30],
+  ["Ail, cru", 5],
+  ["Huile de colza", 20],
+  ["Riz complet, cuit, sans sel ajouté", 600],
+]
+
+[[recipes]]
+name = "Omelette aux épinards et emmental"
+category = "Plat"
+servings = 2
+ingredients = [
+  ["Oeuf cru", 240],
+  ["Épinard, cuit", 200],
+  ["Emmental ou emmenthal, râpé", 40],
+  ["Huile d'olive vierge extra", 10],
+]
+
+[[recipes]]
+name = "Quiche lorraine"
+category = "Plat"
+servings = 6
+ingredients = [
+  ["Pâte brisée, préemballée, cuite (aliment moyen)", 230],
+  ["Oeuf cru", 180],
+  ["Lait entier (aliment moyen)", 300],
+  ["Lardon fumé, cuit", 150],
+  ["Emmental ou emmenthal, râpé", 80],
+]
+
+[[recipes]]
+name = "Gratin dauphinois"
+category = "Plat"
+servings = 4
+ingredients = [
+  ["Pomme de terre, bouillie/cuite à l'eau", 800],
+  ["Lait entier (aliment moyen)", 300],
+  ["Emmental ou emmenthal, râpé", 60],
+  ["Beurre à 80% MG minimum, doux", 15],
+  ["Ail, cru", 5],
+]
+
+[[recipes]]
+name = "Spaghetti bolognaise"
+category = "Plat"
+servings = 4
+ingredients = [
+  ["Pâtes sèches, standard, cuites, sans sel ajouté", 800],
+  ["Boeuf, steak haché 15% MG cuit", 300],
+  ["Tomate, purée, appertisée", 300],
+  ["Oignon, cuit", 100],
+  ["Carotte, bouillie/cuite à l'eau, fondante", 80],
+  ["Huile d'olive vierge extra", 15],
+  ["Parmesan", 20],
+]
+
+[[recipes]]
+name = "Pâtes au pesto"
+category = "Plat"
+servings = 4
+ingredients = [
+  ["Pâtes sèches, standard, cuites, sans sel ajouté", 800],
+  ["Sauce pesto, préemballée", 120],
+  ["Parmesan", 30],
+]
+
+[[recipes]]
+name = "Poulet, riz et haricots verts"
+category = "Plat"
+servings = 4
+ingredients = [
+  ["Poulet, filet sans peau grillé/poêlé", 480],
+  ["Riz basmati, cuit, sans sel ajouté", 600],
+  ["Haricot vert, bouilli/cuit à l'eau", 500],
+  ["Huile d'olive vierge extra", 20],
+]
+
+[[recipes]]
+name = "Saumon, quinoa et brocoli"
+category = "Plat"
+servings = 4
+ingredients = [
+  ["Saumon, grillé/poêlé", 500],
+  ["Quinoa, bouilli/cuit à l'eau, sans sel ajouté", 600],
+  ["Brocoli, cuit à la vapeur", 500],
+  ["Jus de citron, fait maison", 20],
+  ["Huile d'olive vierge extra", 15],
+]
+
+[[recipes]]
+name = "Sardines, pommes de terre et mâche"
+category = "Plat"
+servings = 2
+ingredients = [
+  ["Sardine, à l'huile d'olive, appertisée, égouttée", 200],
+  ["Pomme de terre, bouillie/cuite à l'eau", 400],
+  ["Mâche, crue", 100],
+  ["Huile de colza", 15],
+  ["Vinaigre", 10],
+]
+
+[[recipes]]
+name = "Moules à l'échalote et au persil"
+category = "Plat"
+servings = 4
+ingredients = [
+  ["Moule, bouillie/cuite à l'eau", 600],
+  ["Échalote, cuite", 60],
+  ["Persil, frais", 15],
+  ["Beurre à 80% MG minimum, doux", 20],
+  ["Pomme de terre, bouillie/cuite à l'eau", 600],
+]
+
+[[recipes]]
+name = "Foies de volaille aux oignons"
+category = "Plat"
+servings = 2
+ingredients = [
+  ["Foie, volaille, cuit", 300],
+  ["Oignon, cuit", 150],
+  ["Huile de colza", 10],
+  ["Persil, frais", 10],
+]
+
+[[recipes]]
+name = "Boudin noir aux pommes"
+category = "Plat"
+servings = 4
+ingredients = [
+  ["Boudin noir, grillé/poêlé", 500],
+  ["Pomme, chair sans peau, rôtie/cuite au four", 500],
+  ["Beurre à 80% MG minimum, doux", 15],
+]
+
+[[recipes]]
+name = "Ratatouille"
+category = "Plat"
+servings = 4
+ingredients = [
+  ["Courgette, chair et peau, cuite", 300],
+  ["Aubergine, cuite", 300],
+  ["Poivron rouge, cuit", 200],
+  ["Tomate, chair et peau, bouillie/cuite à l'eau", 300],
+  ["Oignon, cuit", 120],
+  ["Ail, cru", 8],
+  ["Huile d'olive vierge extra", 30],
+]
+
+# ------------------------------------------------------------------- Entrées et salades
+[[recipes]]
+name = "Salade de lentilles vertes"
+category = "Entrée"
+servings = 4
+ingredients = [
+  ["Lentille verte, bouillie/cuite à l'eau", 500],
+  ["Échalote, crue", 40],
+  ["Persil, frais", 15],
+  ["Oeuf dur", 120],
+  ["Huile de colza", 30],
+  ["Vinaigre", 15],
+  ["Moutarde", 10],
+]
+
+[[recipes]]
+name = "Taboulé"
+category = "Entrée"
+servings = 4
+ingredients = [
+  ["Semoule ou graine de couscous, cuite, sans sel ajouté", 400],
+  ["Tomate ronde, crue", 300],
+  ["Concombre, chair et peau, cru", 200],
+  ["Oignon rouge, cru", 50],
+  ["Persil, frais", 40],
+  ["Menthe, fraîche", 15],
+  ["Huile d'olive vierge extra", 40],
+  ["Jus de citron, fait maison", 40],
+]
+
+[[recipes]]
+name = "Salade niçoise"
+category = "Entrée"
+servings = 4
+ingredients = [
+  ["Thon, au naturel, appertisé, égoutté", 280],
+  ["Oeuf dur", 240],
+  ["Tomate ronde, crue", 400],
+  ["Haricot vert, bouilli/cuit à l'eau", 300],
+  ["Pomme de terre, bouillie/cuite à l'eau", 400],
+  ["Olive noire, en saumure, égouttée", 60],
+  ["Huile d'olive vierge extra", 40],
+  ["Vinaigre", 15],
+]
+
+[[recipes]]
+name = "Houmous"
+category = "Entrée"
+servings = 6
+ingredients = [
+  ["Pois chiche, bouilli/cuit à l'eau", 400],
+  ["Tahin ou purée de sésame", 60],
+  ["Jus de citron, fait maison", 40],
+  ["Huile d'olive vierge extra", 30],
+  ["Ail, cru", 8],
+]
+
+# ------------------------------------------------------------------- Soupes
+[[recipes]]
+name = "Soupe de légumes"
+category = "Soupe"
+servings = 4
+ingredients = [
+  ["Pomme de terre, bouillie/cuite à l'eau", 300],
+  ["Carotte, bouillie/cuite à l'eau, fondante", 250],
+  ["Poireau, bouilli/cuit à l'eau", 200],
+  ["Oignon, cuit", 80],
+  ["Eau du robinet", 600],
+  ["Beurre à 80% MG minimum, doux", 15],
+]
+
+[[recipes]]
+name = "Velouté de potimarron"
+category = "Soupe"
+servings = 4
+ingredients = [
+  ["Potimarron, chair sans peau, bouilli/cuit à l'eau", 700],
+  ["Oignon, cuit", 80],
+  ["Lait demi-écrémé (aliment moyen)", 200],
+  ["Eau du robinet", 300],
+  ["Huile de colza", 10],
+]
+
+[[recipes]]
+name = "Soupe de pois cassés"
+category = "Soupe"
+servings = 4
+ingredients = [
+  ["Pois cassé, bouilli/cuit à l'eau", 500],
+  ["Carotte, bouillie/cuite à l'eau, fondante", 150],
+  ["Oignon, cuit", 100],
+  ["Lardon fumé, cuit", 100],
+  ["Eau du robinet", 500],
+]
+
+# ------------------------------------------------------------------- Petit-déjeuner
+[[recipes]]
+name = "Porridge à la banane"
+category = "Petit-déjeuner"
+servings = 1
+ingredients = [
+  ["Flocons d'avoine", 50],
+  ["Lait demi-écrémé (aliment moyen)", 250],
+  ["Banane, chair sans peau, crue", 100],
+  ["Cannelle, poudre", 1],
+]
+
+[[recipes]]
+name = "Muesli, yaourt et fruits rouges"
+category = "Petit-déjeuner"
+servings = 1
+ingredients = [
+  ["Muesli (aliment moyen)", 50],
+  ["Yaourt ou lait fermenté, nature", 125],
+  ["Fruits rouges, crus (framboises, fraises, groseilles, cassis)", 100],
+]
+
+[[recipes]]
+name = "Smoothie vert épinards, banane et kiwi"
+category = "Petit-déjeuner"
+servings = 2
+ingredients = [
+  ["Épinard, cru", 60],
+  ["Banane, chair sans peau, crue", 200],
+  ["Kiwi, chair sans peau, avec pépins, cru", 150],
+  ["Boisson au soja, nature, enrichie en calcium, préemballée", 300],
+]
+
+# ------------------------------------------------------------------- Desserts
+[[recipes]]
+name = "Crêpes"
+category = "Dessert"
+servings = 6
+ingredients = [
+  ["Farine de blé tendre ou froment T45 (pour pâtisserie)", 250],
+  ["Oeuf cru", 180],
+  ["Lait demi-écrémé (aliment moyen)", 500],
+  ["Sucre blanc", 30],
+  ["Beurre à 80% MG minimum, doux", 30],
+]
+
+[[recipes]]
+name = "Salade de fruits"
+category = "Dessert"
+servings = 4
+ingredients = [
+  ["Kiwi, chair sans peau, avec pépins, cru", 300],
+  ["Orange, chair sans peau, sans pépins, crue", 400],
+  ["Fraise, crue", 300],
+  ["Banane, chair sans peau, crue", 200],
+  ["Jus de citron, fait maison", 20],
+]
+
+[[recipes]]
+name = "Yaourt, noix et miel"
+category = "Dessert"
+servings = 1
+ingredients = [
+  ["Yaourt ou lait fermenté, nature", 125],
+  ["Noix, cerneau, séchée", 20],
+  ["Miel", 15],
+]

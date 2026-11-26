@@ -174,7 +174,7 @@ def load_foods(path: str | Path) -> dict[str, dict]:
                 raw = (row.get(n["col"]) or "").strip().replace(",", ".")
                 per100[n["key"]] = float(raw) if raw else 0.0
             code = (row.get("alim_code") or "").strip() or None
-            foods[normalize(name)] = {"name": name, "code": code, "per100": per100, "custom": False}
+            foods[normalize(name)] = {"name": name, "code": code, "per100": per100, "custom": False, "recipe": False}
     return foods
 
 
@@ -197,12 +197,21 @@ def search_foods(query: str, foods: dict[str, dict], limit: int = SEARCH_LIMIT) 
     def rank(food: dict):
         return (
             not food.get("custom"),
-            "(aliment moyen)" not in normalize(food["name"]),
+            not is_average_food(food),
             len(food["name"]),
             food["name"],
         )
 
     return [f["name"] for f in sorted(starts, key=rank) + sorted(contains, key=rank)][:limit]
+
+
+AVERAGE_FOOD_MARK = "(aliment moyen)"  # dans le nom Ciqual d'un aliment représentatif de sa famille
+
+
+def is_average_food(food: dict) -> bool:
+    """True pour un « aliment moyen » Ciqual (ex. « Pain (aliment moyen) ») : la valeur la plus
+    représentative d'une famille d'aliments, plutôt qu'une variété précise."""
+    return AVERAGE_FOOD_MARK in normalize(food["name"])
 
 
 def find_food(name: str, foods: dict[str, dict]) -> dict | None:
@@ -370,7 +379,8 @@ def recipe_per100(
 
 
 def merge_foods(official: dict[str, dict], custom_foods: list[dict]) -> dict[str, dict]:
-    """Base officielle + aliments personnalisés (repérés par "custom": True).
+    """Base (foods.csv et recettes du catalogue, voir catalog.py) + aliments personnalisés
+    (repérés par "custom": True ; "recipe": True pour une recette).
 
     Un aliment personnalisé enregistré : {"name", "per100", "kind": "manual" | "recipe", ...}.
     """
@@ -380,6 +390,7 @@ def merge_foods(official: dict[str, dict], custom_foods: list[dict]) -> dict[str
             "name": cf["name"],
             "per100": {k: float(cf["per100"].get(k, 0.0)) for k in ALL_KEYS},
             "custom": True,
+            "recipe": cf.get("kind") == "recipe",
         }
     return merged
 
@@ -401,12 +412,14 @@ DEFAULT_UNITS: dict[str, dict | None] = load_default_units()  # {alim_code: {"la
 def default_unit_for(
     food_name: str, foods: dict[str, dict], default_units: dict[str, dict | None] | None = None
 ) -> dict | None:
-    """Unité par défaut de cet aliment ({"label", "grams"}, copie), d'après son alim_code dans
-    config/unites_par_defaut.csv. None si l'aliment est inconnu, n'a pas de code (aliment
-    personnalisé), est absent du fichier ou y est volontairement sans unité.
-    `default_units` : pour tester avec un autre fichier (défaut : DEFAULT_UNITS)."""
+    """Unité par défaut de cet aliment ({"label", "grams"}, copie) : « 1 part » pour une recette du
+    catalogue (catalog.py), sinon d'après son alim_code dans config/unites_par_defaut.csv. None si
+    l'aliment est inconnu, n'a pas de code (aliment personnalisé), est absent du fichier ou y est
+    volontairement sans unité. `default_units` : pour tester avec un autre fichier (défaut : DEFAULT_UNITS)."""
     default_units = DEFAULT_UNITS if default_units is None else default_units
     food = find_food(food_name, foods)
+    if food is not None and food.get("portion"):
+        return dict(food["portion"])
     if food is None or not food.get("code"):
         return None
     unit = default_units.get(food["code"])

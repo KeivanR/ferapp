@@ -19,11 +19,11 @@ suggestions_max = 8          # nombre de suggestions affichées pendant la frapp
 splash_seconds = 1.2         # durée d'affichage de la page de démarrage (secondes)
 history_years = 5            # accueil : le calendrier permet de remonter jusqu'à ce nombre d'années
 weeks_min = 4                # onglet Semaine : semaines consultables au minimum, même sans historique
-my_foods_search_min = 6      # onglet Mes aliments : la recherche apparaît à partir de ce nombre d'aliments
-# Onglet Comparer : nombre d'aliments comparés en même temps. Chacun prend une couleur de
+list_page_size = 50          # onglets Aliments et Recettes : lignes affichées avant « Voir plus »
+# Comparaison (bouton « Comparer » des onglets Aliments et Recettes) : nombre d'aliments comparés en même temps. Chacun prend une couleur de
 # [display] chart_colors, dans l'ordre. Au-delà de 4, les barres deviennent difficiles à distinguer.
 compare_max_foods = 4
-compare_suggestions = 6      # onglet Comparer : nombre de raccourcis « souvent notés » (0 = aucun)
+compare_suggestions = 6      # écran Comparer : nombre de raccourcis « souvent notés » (0 = aucun)
 
 [profile]
 default_age = 30
@@ -70,13 +70,48 @@ swipe_switch_speed = 400     # pixels/seconde : un geste rapide change de semain
 swipe_snap_ms = 250          # durée (ms) du calage sur une semaine entière quand on relâche
 week_arrow_ms = 350          # durée (ms) du glissement quand on utilise les flèches
 
-# Onglet Comparer : les barres sont en % de l'apport recommandé, sur une échelle commune à tous
+# Écran Comparer : les barres sont en % de l'apport recommandé, sur une échelle commune à tous
 # les nutriments, qui s'adapte aux aliments comparés (barre pleine = 25, 50 ou 100 %...).
 # compare_scale_max la plafonne : à 100, une barre pleine veut dire « le besoin du jour est
 # couvert », et un aliment qui apporte davantage a une barre pleine suivie d'un chevron (le
 # pourcentage exact reste écrit à droite). Tu peux monter à 150, 200, 300... : un trait vertical
 # marque alors 100 %, mais un aliment très riche (ex. foie et vitamine B12) écrase les autres barres.
 compare_scale_max = 100
+
+[foods_tab]
+# Onglet Aliments : quels aliments de la table Ciqual lister (tes aliments perso y sont toujours).
+# La recherche de l'accueil, elle, trouve toujours tous les aliments.
+#   "familles" = toute la table, mais un seul aliment par famille de variantes (~1700) : la famille
+#                est le début du nom, jusqu'à la première virgule (« Carotte, crue » et « Carotte,
+#                cuite » -> Carotte). Représentant : ceux de config/aliments_courants.csv, sinon
+#                l'« (aliment moyen) », sinon le nom le plus court. Voir foods_tab.py ;
+#   "courants" = seulement ceux de config/aliments_courants.csv (~240 aliments du quotidien) ;
+#   "moyens"   = seulement les « (aliment moyen) » Ciqual (ex. « Pain (aliment moyen) », ~160) ;
+#   "tous"     = les ~2900 aliments, très spécifiques et souvent répétés.
+mode = "familles"
+# Mode "familles" : les noms qui commencent par l'un de ces textes (mots entiers) forment UNE
+# famille, même si la suite diffère avant la virgule (« Pomme Golden », « Pomme Gala »... ->
+# Pomme ; « Eau minérale Evian », « Eau minérale Vittel »... -> Eau minérale). Si plusieurs
+# textes conviennent, le plus long l'emporte : « Pomme de terre noisette » va dans Pomme de terre,
+# pas dans Pomme ; c'est aussi comme ça qu'on garde à part « Lait de coco » de « Lait ».
+# Ajoute ici une famille qui te semble encore trop répétée. Majuscules et accents sont ignorés.
+family_prefixes = [
+    # fruits et légumes : variétés
+    "Pomme", "Pomme de terre", "Poire", "Pêche", "Prune", "Pomelo", "Tomate", "Laitue", "Chicorée", "Courge",
+    "Oignon", "Poivron", "Asperge", "Olive", "Igname", "Lentille",
+    # poissons et fruits de mer
+    "Thon", "Hareng", "Crevette", "Huître", "Truite", "Chinchard",
+    # produits laitiers
+    "Lait", "Lait de coco", "Lait de poule", "Lait fermenté", "Boisson lactée", "Fromage de chèvre", "Cantal", "Mimolette",
+    # pains, céréales, biscuits
+    "Pain blanc", "Pain complet", "Pain aux céréales", "Pain au lait", "Pain d'épices", "Pain de mie",
+    "Pain grillé", "Biscotte", "Croissant", "Brioche", "Muesli",
+    "Céréales pour petit déjeuner", "Pétales de", "Galette de céréales", "Barre céréalière",
+    "Biscuit sec", "Gâteau moelleux", "Crêpe fourrée", "Chocolat noir", "Chocolat au lait",
+    # divers
+    "Eau minérale", "Cidre", "Matière grasse tartinable",
+    "Boisson infantile", "Dessert infantile", "Petit pot",
+]
 
 [foods_build]
 # Réglages de build_foods.py (conversion de la table Ciqual xlsx -> foods.csv)

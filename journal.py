@@ -75,3 +75,20 @@ def remove_food(journal: dict[str, list[dict]], food: str) -> None:
         journal[day] = [e for e in journal[day] if normalize(e["food"]) != key]
         if not journal[day]:
             del journal[day]
+
+
+# --- Statistiques ---
+
+
+def frequent_foods(journal: dict[str, list[dict]], foods: dict[str, dict], limit: int) -> list[str]:
+    """Les aliments les plus souvent notés dans le journal (du plus au moins fréquent, puis par
+    ordre alphabétique), parmi ceux qui existent encore dans `foods` : des raccourcis pour la
+    recherche d'un aliment et pour la comparaison."""
+    counts: dict[str, int] = {}
+    for entries in journal.values():
+        for entry in entries:
+            key = normalize(entry["food"])
+            if key in foods:
+                counts[key] = counts.get(key, 0) + 1
+    ranked = sorted(counts, key=lambda k: (-counts[k], k))
+    return [foods[k]["name"] for k in ranked[:limit]]

@@ -23,6 +23,7 @@ CENTERED_PADDING = 30  # marges d'un écran centré (démarrage, bienvenue)
 POPUP_BLUR = 8  # intensité du flou derrière une fenêtre show_popup
 POPUP_WIDTH = 340  # tient sur un petit téléphone (360 px) avec les marges
 POPUP_ANIMATION_MS = 250
+POPUP_TOP_START_SCALE = 0.96  # une carte collée en haut grandit à peine : elle « se pose »
 POPUP_GROW_DELAY = 0.03  # s, laisse la carte s'afficher petite avant de l'agrandir
 POPUP_TAG = "popup"  # marque les fenêtres show_popup dans page.overlay, pour les retrouver
 
@@ -34,24 +35,33 @@ def show_screen(
     appbar: ft.AppBar | None = None,
     tab: str | None = None,
     centered: bool = False,
+    fab: ft.FloatingActionButton | None = None,
 ) -> None:
     """Affiche `content` comme nouvel écran.
 
     appbar   : barre du haut (None = aucune) ;
     tab      : clé de l'onglet (ui/navigation.TABS) si l'écran fait partie de la barre du bas,
                None pour un écran hors onglets (la barre du bas est alors masquée) ;
-    centered : contenu centré dans toute la hauteur (écrans de démarrage et de bienvenue).
+    centered : contenu centré dans toute la hauteur (écrans de démarrage et de bienvenue) ;
+    fab      : bouton flottant en bas à droite (ex. « Comparer »), None = aucun. L'écran peut le
+               changer ensuite avec set_fab().
     """
     page = ctx.page
     close_popups(ctx)  # une fenêtre show_popup ne survit pas à un changement d'écran
     page.appbar = appbar
     page.navigation_bar = navigation_bar(ctx, tab) if tab else None
+    page.floating_action_button = fab
     page.clean()
     if centered:
         body = ft.Container(content, expand=True, alignment=ft.Alignment.CENTER, padding=CENTERED_PADDING)
     else:
         body = ft.Container(content, padding=PADDING)
     page.add(ft.SafeArea(body, expand=centered))
+
+
+def set_fab(ctx: AppContext, fab: ft.FloatingActionButton | None) -> None:
+    """Remplace le bouton flottant de l'écran en cours (sans rafraîchir la page)."""
+    ctx.page.floating_action_button = fab
 
 
 def screen_title(
@@ -76,34 +86,48 @@ def card(content: ft.Control, padding: int = 16) -> ft.Control:
     return ft.Container(content, padding=padding, border_radius=16, bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST)
 
 
-def show_popup(ctx: AppContext, content: ft.Control, *, width: int = POPUP_WIDTH) -> Callable[[], None]:
-    """Affiche `content` dans une carte au centre de l'écran, qui s'agrandit en apparaissant,
-    par-dessus la page floutée (barres du haut et du bas comprises). Toucher en dehors de la carte
-    la ferme. Retourne la fonction qui la ferme (pour un bouton « Fermer » dans `content`).
+def show_popup(
+    ctx: AppContext, content: ft.Control, *, width: int | None = POPUP_WIDTH, top: bool = False
+) -> Callable[[], None]:
+    """Affiche `content` dans une carte par-dessus la page floutée (barres du haut et du bas
+    comprises). Toucher en dehors de la carte la ferme. Retourne la fonction qui la ferme (pour
+    un bouton « Fermer » dans `content`).
 
-    La barre du bas est masquée pendant ce temps : page.overlay ne la recouvre pas, elle resterait
-    nette et cliquable par-dessus le flou."""
+    Par défaut, la carte apparaît au centre de l'écran en s'agrandissant. Avec `top=True`, elle
+    est collée en haut de l'écran, sur toute la largeur : c'est la place d'une recherche, dont les
+    suggestions doivent rester visibles au-dessus du clavier du téléphone (voir ui/food_search.py).
+
+    La barre du bas et le bouton flottant sont masqués pendant ce temps : page.overlay ne les
+    recouvre pas, ils resteraient nets et cliquables par-dessus le flou."""
     page = ctx.page
-    animation = ft.Animation(POPUP_ANIMATION_MS, ft.AnimationCurve.EASE_OUT_BACK)
+    curve = ft.AnimationCurve.EASE_OUT if top else ft.AnimationCurve.EASE_OUT_BACK
     card = ft.Container(
         content,
-        width=width,
-        padding=20,
+        width=None if top else width,
+        padding=12 if top else 20,
         border_radius=24,
         bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST,
         shadow=CARD_SHADOW,
-        scale=0.5,
-        animate_scale=animation,
+        scale=POPUP_TOP_START_SCALE if top else 0.5,
+        animate_scale=ft.Animation(POPUP_ANIMATION_MS, curve),
         on_click=lambda e: None,  # un toucher DANS la carte ne doit pas la fermer
     )
+    if top:
+        # Sous la barre d'état du téléphone ; et si la carte dépasse en hauteur (petit écran, clavier
+        # ouvert), elle défile, au lieu d'être coupée.
+        placed: ft.Control = ft.Column(
+            [ft.SafeArea(card)], scroll=ft.ScrollMode.AUTO, horizontal_alignment=ft.CrossAxisAlignment.STRETCH
+        )
+    else:
+        placed = card
     backdrop = ft.Container(
-        card,
+        placed,
         left=0,
         top=0,
         right=0,
         bottom=0,
-        padding=16,
-        alignment=ft.Alignment.CENTER,
+        padding=ft.Padding.only(left=12, right=12, top=12) if top else 16,
+        alignment=ft.Alignment.TOP_CENTER if top else ft.Alignment.CENTER,
         blur=ft.Blur(POPUP_BLUR, POPUP_BLUR),  # floute tout ce qui est derrière
         bgcolor=ft.Colors.with_opacity(0.2, ft.Colors.BLACK),
         opacity=0,
@@ -113,12 +137,15 @@ def show_popup(ctx: AppContext, content: ft.Control, *, width: int = POPUP_WIDTH
     )
 
     def close() -> None:
+        """Ferme CETTE fenêtre seulement : une recherche ouverte depuis une autre fenêtre (ex.
+        « Modifier l'entrée ») laisse la première en place quand elle se ferme."""
         if backdrop in page.overlay:
-            close_popups(ctx)
+            page.overlay.remove(backdrop)
+            if not any(c.data == POPUP_TAG for c in page.overlay):
+                set_bars_visible(page, True)
             page.update()
 
-    if page.navigation_bar:
-        page.navigation_bar.visible = False
+    set_bars_visible(page, False)
     page.overlay.append(backdrop)
     page.update()
 
@@ -137,5 +164,12 @@ def close_popups(ctx: AppContext) -> None:
     """Ferme les fenêtres show_popup ouvertes et réaffiche la barre du bas (sans rafraîchir la page)."""
     page = ctx.page
     page.overlay[:] = [c for c in page.overlay if c.data != POPUP_TAG]
-    if page.navigation_bar:
-        page.navigation_bar.visible = True
+    set_bars_visible(page, True)
+
+
+def set_bars_visible(page: ft.Page, visible: bool) -> None:
+    """Barre du bas et bouton flottant : page.overlay ne les recouvre pas, on les masque donc
+    pendant qu'une fenêtre show_popup est ouverte."""
+    for bar in (page.navigation_bar, page.floating_action_button):
+        if bar:
+            bar.visible = visible

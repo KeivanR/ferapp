@@ -3,7 +3,9 @@
 - config/config.toml : références, nutriments, réglages d'affichage (load_config) ;
 - config/unites_par_defaut.csv : l'unité familière par défaut de chaque aliment Ciqual
   (load_default_units) ;
-- config/ressources.toml : liens utiles et FAQ de l'onglet « Ressources » (load_resources).
+- config/ressources.toml : liens utiles et FAQ de l'onglet « Ressources » (load_resources) ;
+- config/recettes.toml : le catalogue de recettes de l'onglet « Recettes » (load_recipe_catalog) ;
+- config/aliments_courants.csv : les aliments listés par l'onglet « Aliments » (load_common_foods).
 
 On vérifie tout au chargement et on lève une ConfigError qui dit exactement où est le
 problème, plutôt que d'afficher plus tard de faux chiffres.
@@ -22,6 +24,8 @@ CONFIG_DIR = Path(__file__).parent / "config"
 DEFAULT_PATH = CONFIG_DIR / "config.toml"
 DEFAULT_UNITS_PATH = CONFIG_DIR / "unites_par_defaut.csv"
 DEFAULT_RESOURCES_PATH = CONFIG_DIR / "ressources.toml"
+DEFAULT_RECIPES_PATH = CONFIG_DIR / "recettes.toml"
+DEFAULT_COMMON_FOODS_PATH = CONFIG_DIR / "aliments_courants.csv"
 
 # Clés autorisées dans [nutrients.<clé>.reference]
 BAND_KEYS = ("homme", "femme", "femme_regles", "femme_regles_abondantes")  # tranches d'âge [[âge_max, valeur], ...]
@@ -30,6 +34,10 @@ REQUIRED_BANDS = ("homme", "femme")
 # Sens du repère d'un nutriment : un apport à atteindre (défaut) ou un maximum à ne pas dépasser.
 # Un nutriment sans bloc « reference » n'a pas de repère : goal vaut alors None.
 GOAL_MIN, GOAL_MAX = "min", "max"
+# Aliments listés par l'onglet Aliments ([foods_tab] mode, voir foods_tab.py) : un par famille
+# d'aliments, ceux de config/aliments_courants.csv, les « (aliment moyen) » Ciqual, ou toute la table.
+FOODS_TAB_FAMILIES, FOODS_TAB_COMMON, FOODS_TAB_AVERAGE, FOODS_TAB_ALL = "familles", "courants", "moyens", "tous"
+FOODS_TAB_CHOICES = (FOODS_TAB_FAMILIES, FOODS_TAB_COMMON, FOODS_TAB_AVERAGE, FOODS_TAB_ALL)
 GROUP_DEFAULTS = {"description": "", "icon": "CATEGORY_OUTLINED"}
 
 APP_DEFAULTS = {
@@ -40,9 +48,9 @@ APP_DEFAULTS = {
     "splash_seconds": 1.2,
     "history_years": 5,  # le calendrier de l'accueil remonte jusque-là
     "weeks_min": 4,  # semaines consultables au minimum dans l'onglet Semaine
-    "my_foods_search_min": 6,  # nombre d'aliments perso à partir duquel la recherche apparaît
-    "compare_max_foods": 4,  # aliments comparés en même temps (onglet Comparer)
-    "compare_suggestions": 6,  # raccourcis « souvent notés » proposés dans l'onglet Comparer
+    "list_page_size": 50,  # onglets Aliments et Recettes : lignes affichées avant « Voir plus »
+    "compare_max_foods": 4,  # aliments comparés en même temps (écran Comparer)
+    "compare_suggestions": 6,  # raccourcis « souvent notés » de l'écran Comparer
 }
 PROFILE_DEFAULTS = {
     "default_age": 30,
@@ -72,7 +80,11 @@ DISPLAY_DEFAULTS = {
     "swipe_switch_speed": 400,
     "swipe_snap_ms": 250,
     "week_arrow_ms": 350,
-    "compare_scale_max": 100,  # en %, bout de l'axe au maximum (onglet Comparer)
+    "compare_scale_max": 100,  # en %, bout de l'axe au maximum (écran Comparer)
+}
+FOODS_TAB_DEFAULTS = {
+    "mode": FOODS_TAB_FAMILIES,  # voir FOODS_TAB_CHOICES et foods_tab.py
+    "family_prefixes": [],  # noms qui commencent ainsi = une seule famille (ex. "Eau minérale")
 }
 BUILD_DEFAULTS = {"required_group": "Minéraux", "below_limit_factor": 0.0, "traces_value": 0.0}
 
@@ -220,20 +232,27 @@ def load_config(path: str | Path | None = None) -> dict:
     path = Path(path or os.environ.get("NUTRI_CONFIG") or DEFAULT_PATH)
     raw = _read_toml(path)
 
-    unknown = set(raw) - {"app", "profile", "display", "foods_build", "groups", "nutrients"}
+    unknown = set(raw) - {"app", "profile", "display", "foods_tab", "foods_build", "groups", "nutrients"}
     if unknown:
         raise ConfigError(f"Sections inconnues dans {path.name} : {sorted(unknown)}")
 
     app = _section(raw, "app", APP_DEFAULTS)
     profile = _section(raw, "profile", PROFILE_DEFAULTS)
     display = _section(raw, "display", DISPLAY_DEFAULTS)
+    foods_tab = _section(raw, "foods_tab", FOODS_TAB_DEFAULTS)
     build = _section(raw, "foods_build", BUILD_DEFAULTS)
 
     _number(app["suggestions_max"], "[app] suggestions_max", minimum=1)
     _number(app["splash_seconds"], "[app] splash_seconds", minimum=0)
     _whole(app["history_years"], "[app] history_years", minimum=1)
     _whole(app["weeks_min"], "[app] weeks_min", minimum=1)
-    _whole(app["my_foods_search_min"], "[app] my_foods_search_min", minimum=0)
+    _whole(app["list_page_size"], "[app] list_page_size", minimum=5)
+    if foods_tab["mode"] not in FOODS_TAB_CHOICES:
+        choices = ", ".join(f'"{c}"' for c in FOODS_TAB_CHOICES)
+        raise ConfigError(f"[foods_tab] mode : {choices} attendu (reçu {foods_tab['mode']!r})")
+    prefixes = foods_tab["family_prefixes"]
+    if not isinstance(prefixes, list) or not all(isinstance(p, str) and p.strip() for p in prefixes):
+        raise ConfigError('[foods_tab] family_prefixes : liste de textes non vides attendue (ex. ["Eau minérale"])')
     _whole(app["compare_max_foods"], "[app] compare_max_foods", minimum=1)
     _whole(app["compare_suggestions"], "[app] compare_suggestions", minimum=0)
     age_min = _number(profile["age_min"], "[profile] age_min", minimum=0)
@@ -330,6 +349,7 @@ def load_config(path: str | Path | None = None) -> dict:
         "app": app,
         "profile": profile,
         "display": display,
+        "foods_tab": foods_tab,
         "foods_build": build,
         "nutrients": nutrients,
         "references": references,
@@ -386,6 +406,40 @@ def load_default_units(path: str | Path | None = None) -> dict[str, dict | None]
     return units
 
 
+COMMON_FOODS_COLUMNS = ("alim_code", "aliment")
+
+
+def load_common_foods(path: str | Path | None = None) -> set[str]:
+    """Lit et valide config/aliments_courants.csv. Retourne l'ensemble des alim_code listés.
+
+    Une ligne par aliment courant, repéré par son alim_code Ciqual ; la colonne « aliment »
+    n'est là que pour s'y retrouver dans un tableur. Une ligne vide est ignorée.
+    """
+    path = Path(path or DEFAULT_COMMON_FOODS_PATH)
+    try:
+        f = open(path, newline="", encoding="utf-8-sig")  # -sig : tolère un CSV réenregistré par Excel
+    except FileNotFoundError:
+        raise ConfigError(f"Fichier d'aliments courants introuvable : {path}") from None
+    codes: set[str] = set()
+    with f:
+        reader = csv.DictReader(f)
+        missing = [c for c in COMMON_FOODS_COLUMNS if c not in (reader.fieldnames or [])]
+        if missing:
+            expected = ", ".join(COMMON_FOODS_COLUMNS)
+            raise ConfigError(f"{path.name} : colonnes manquantes {missing} (attendues : {expected})")
+        for row in reader:
+            code = (row["alim_code"] or "").strip()
+            if not code and not (row["aliment"] or "").strip():
+                continue
+            where = f"{path.name}, ligne {reader.line_num}"
+            if not code:
+                raise ConfigError(f"{where} : alim_code manquant")
+            if code in codes:
+                raise ConfigError(f"{where} : alim_code {code} apparaît deux fois")
+            codes.add(code)
+    return codes
+
+
 # Blocs de config/ressources.toml : clés obligatoires et facultatives de chaque type de bloc.
 RESOURCE_BLOCKS = {
     "links": {"required": ("group", "title", "url"), "optional": ("description",)},
@@ -428,3 +482,66 @@ def load_resources(path: str | Path | None = None) -> dict[str, list[dict]]:
             items.append(item)
         resources[kind] = items
     return resources
+
+
+RECIPE_KEYS = {"name": str, "category": str, "servings": int, "ingredients": list, "final_weight": (int, float)}
+RECIPE_OPTIONAL = ("final_weight",)
+
+
+def load_recipe_catalog(path: str | Path | None = None) -> list[dict]:
+    """Lit et valide config/recettes.toml (catalogue de l'onglet « Recettes »). Retourne
+    [{"name", "category", "servings", "ingredients": [{"food", "grams"}], "final_weight"}, ...].
+
+    Seule la forme est vérifiée ici ; que chaque ingrédient existe dans foods.csv est vérifié par
+    catalog.build_catalog, qui calcule les teneurs."""
+    path = Path(path or DEFAULT_RECIPES_PATH)
+    raw = _read_toml(path)
+    unknown = set(raw) - {"recipes"}
+    if unknown:
+        raise ConfigError(f"{path.name} : blocs inconnus {sorted(unknown)} (attendu : [[recipes]])")
+    blocks = raw.get("recipes", [])
+    if not isinstance(blocks, list):
+        raise ConfigError(f"{path.name} : [[recipes]] doit être une liste de blocs")
+    recipes, seen = [], set()
+    for i, block in enumerate(blocks, start=1):
+        where = f"{path.name}, recette n°{i}"
+        if not isinstance(block, dict):
+            raise ConfigError(f"{where} : un bloc [[recipes]] est attendu")
+        if isinstance(block.get("name"), str) and block["name"].strip():
+            where = f"{path.name}, « {block['name'].strip()} »"
+        extra = set(block) - set(RECIPE_KEYS)
+        if extra:
+            raise ConfigError(f"{where} : clés inconnues {sorted(extra)} (autorisées : {sorted(RECIPE_KEYS)})")
+        for key, kind in RECIPE_KEYS.items():
+            if key not in block:
+                if key in RECIPE_OPTIONAL:
+                    continue
+                raise ConfigError(f"{where} : « {key} » manquant")
+            if isinstance(block[key], bool) or not isinstance(block[key], kind):
+                raise ConfigError(f"{where} : « {key} » n'a pas le bon type (reçu {block[key]!r})")
+        name = " ".join(block["name"].split())
+        if not name or name.lower() in seen:
+            raise ConfigError(f"{where} : nom vide ou déjà utilisé par une autre recette")
+        seen.add(name.lower())
+        _whole(block["servings"], f"{where}, servings", minimum=1)
+        if "final_weight" in block:
+            _number(block["final_weight"], f"{where}, final_weight", minimum=1)
+        if not block["ingredients"]:
+            raise ConfigError(f"{where} : au moins un ingrédient est attendu")
+        ingredients = []
+        for j, item in enumerate(block["ingredients"], start=1):
+            ok = isinstance(item, list) and len(item) == 2 and isinstance(item[0], str)
+            if not ok:
+                raise ConfigError(f'{where}, ingrédient n°{j} : ["Nom de l\'aliment", grammes] attendu (reçu {item!r})')
+            grams = _number(item[1], f"{where}, ingrédient n°{j} ({item[0]}), grammes", minimum=0.001)
+            ingredients.append({"food": item[0].strip(), "grams": float(grams)})
+        recipes.append(
+            {
+                "name": name,
+                "category": block["category"].strip() or "Autre",
+                "servings": int(block["servings"]),
+                "ingredients": ingredients,
+                "final_weight": float(block["final_weight"]) if "final_weight" in block else None,
+            }
+        )
+    return recipes

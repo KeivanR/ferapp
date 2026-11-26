@@ -1,5 +1,7 @@
-"""Onglet « Comparer » : on cherche un ou plusieurs aliments, et on voit ce qu'une même quantité de
-chacun apporte pour chaque nutriment suivi, sous forme de barres horizontales.
+"""Écran « Comparer » : ce qu'une même quantité de chaque aliment ou recette choisi apporte pour
+chaque nutriment suivi, sous forme de barres horizontales. On y arrive par le bouton flottant
+« Comparer » des onglets Aliments et Recettes (ou de la fiche d'un aliment), après avoir coché
+les éléments à comparer ; on peut encore en ajouter ici avec la recherche.
 
   - une carte par nutriment, une barre par aliment : la longueur est la part de l'apport
     journalier recommandé (la même échelle pour toutes les cartes, donc comparable d'un
@@ -15,6 +17,8 @@ config/config.toml.
 
 from __future__ import annotations
 
+from typing import Callable
+
 import flet as ft
 
 from comparison import (
@@ -22,7 +26,6 @@ from comparison import (
     axis_max,
     best_slots,
     compared_grams,
-    frequent_foods,
     is_selected,
     nutrient_shares,
     portion_for,
@@ -30,12 +33,14 @@ from comparison import (
     slot_letter,
     valid_selection,
 )
-from nutrition import GOAL_MAX, GOAL_MIN, find_food, recommended_intakes, search_foods, selected_nutrients
+from journal import frequent_foods
+from nutrition import GOAL_MAX, GOAL_MIN, recommended_intakes, selected_nutrients
 
 from .context import AppContext
-from .layout import card, screen_title, show_screen
+from .food_search import FoodSearch
+from .layout import card, show_screen
 from .style import CHART_COLORS, COMPARE_MAX_FOODS, COMPARE_SCALE_MAX, COMPARE_SUGGESTIONS
-from .widgets import fmt, make_food_input
+from .widgets import fmt
 
 BAR_HEIGHT = 12
 BAR_RADIUS = 4  # bout arrondi de la barre (côté valeur) ; la base reste droite
@@ -210,8 +215,10 @@ def nutrient_card(
     return card(ft.Column([header, bars], spacing=10), padding=14)
 
 
-def show_compare(ctx: AppContext) -> None:
+def show_compare(ctx: AppContext, back: Callable[[], None] | None = None) -> None:
+    """`back()` : retour à l'écran d'où l'on vient (défaut : l'onglet Aliments)."""
     page = ctx.page
+    back = back or ctx.router.show_foods
     profile = ctx.get_profile()
     recommended = recommended_intakes(profile)
     shown = selected_nutrients(profile)
@@ -225,23 +232,10 @@ def show_compare(ctx: AppContext) -> None:
     chart_holder = ft.Column(spacing=10)
 
     def pick(name: str) -> None:
-        """Un aliment est choisi (suggestion, Entrée ou raccourci) : il rejoint la comparaison."""
+        """Un aliment est choisi (dans la recherche ou un raccourci) : il rejoint la comparaison."""
         add_food(selection, name, COMPARE_MAX_FOODS)
-        food_field.value = ""
-        food_field.error = None
-        suggestions_col.controls = []
+        food_search.value = ""
         refresh()
-
-    def on_submit(e=None) -> None:
-        """Entrée : prend l'aliment tapé, sinon la première suggestion."""
-        text = food_field.value or ""
-        food = find_food(text, ctx.foods)
-        matches = [food["name"]] if food else search_foods(text, ctx.foods)
-        if matches:
-            pick(matches[0])
-        elif text.strip():
-            food_field.error = "Aucun aliment ne correspond"
-            page.update()
 
     def unpick(name: str) -> None:
         remove_food(selection, name)
@@ -251,9 +245,9 @@ def show_compare(ctx: AppContext) -> None:
         ctx.compare_per_portion = "portion" in e.control.selected
         refresh()
 
-    food_field, suggestions_col = make_food_input(ctx, on_submit, on_pick=pick, expand=True)
-    food_field.label = "Ajouter un aliment à comparer"
-    food_field.prefix_icon = ft.Icons.SEARCH
+    # Toucher le champ ouvre la recherche en haut de l'écran (ui/food_search.py).
+    food_search = FoodSearch(ctx, pick, label="Ajouter un aliment à comparer", prefix_icon=ft.Icons.SEARCH, expand=True)
+    food_field = food_search.field
     quantity_switch = ft.SegmentedButton(
         segments=[
             ft.Segment(value="100g", label=ft.Text("Pour 100 g")),
@@ -363,14 +357,17 @@ def show_compare(ctx: AppContext) -> None:
         chart_holder.controls = chart(grams) if selection else empty_state()
         page.update()
 
+    appbar = ft.AppBar(
+        title=ft.Text("Comparer", weight=ft.FontWeight.BOLD),
+        center_title=False,
+        leading=ft.IconButton(ft.Icons.ARROW_BACK, tooltip="Retour", on_click=lambda e: back()),
+    )
     show_screen(
         ctx,
         ft.Column(
             [
-                screen_title("Comparer", "Ce que chaque aliment apporte, nutriment par nutriment"),
-                ft.Container(height=4),
+                ft.Text("Ce que chaque aliment apporte, nutriment par nutriment.", color=ft.Colors.GREY_700),
                 ft.Row([food_field]),
-                suggestions_col,
                 shortcuts_holder,
                 legend_holder,
                 ft.Row([quantity_switch], alignment=ft.MainAxisAlignment.CENTER),
@@ -378,6 +375,6 @@ def show_compare(ctx: AppContext) -> None:
             ],
             spacing=10,
         ),
-        tab="comparer",
+        appbar=appbar,
     )
     refresh()
