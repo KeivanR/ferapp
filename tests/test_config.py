@@ -324,6 +324,7 @@ def test_shipped_sizes_file_lists_every_size():
     "content, expected",
     [
         ("[rings]\ndetail_size = 0\n", "> 0"),
+        ("[rings]\ngap_vertical = -2\n", ">= 0"),
         ('[text]\nsmall = "12"\n', "nombre"),
         ("[text]\nsmal = 12\n", "clés inconnues"),
         ("[cercles]\nsize = 72\n", "sections inconnues"),
@@ -340,9 +341,10 @@ def test_invalid_sizes_are_rejected(tmp_path, content, expected):
 
 def test_missing_sizes_keep_their_default(tmp_path):
     path = tmp_path / "tailles.toml"
-    path.write_text("[rings]\ndetail_size = 7\n", encoding="utf-8")
+    path.write_text("[rings]\ndetail_size = 7\ngap_vertical = 0\n", encoding="utf-8")
     sizes = load_sizes(path)
     assert sizes["rings"]["detail_size"] == 7
+    assert sizes["rings"]["gap_vertical"] == 0  # un espace peut être nul
     assert sizes["text"]["small"] == SIZE_DEFAULTS["text"]["small"]
 
 

@@ -36,12 +36,14 @@ NAME_SIZE = _RINGS["name_size"]  # nom court, dans un cercle de RING_SIZE px ; e
 DETAIL_SIZE = _RINGS["detail_size"]  # « 366/300 mg », dans le cercle (idem)
 PERCENT_SIZE = _RINGS["percent_size"]  # « 91% », sous le cercle
 MIN_TEXT_SIZE = _RINGS["text_min"]  # un texte trop long n'est pas réduit en dessous
-GRID_SPACING = _RINGS["spacing"]  # espace entre deux cercles, horizontalement et verticalement
-STRIP_ROW_SPACING = _RINGS["strip_row_spacing"]  # entre les lignes de la bande qui défile
+GAP_HORIZONTAL = _RINGS["gap_horizontal"]  # entre deux cercles d'une même ligne
+GAP_VERTICAL = _RINGS["gap_vertical"]  # entre deux lignes de cercles (grille et bande qui défile)
+PERCENT_GAP = _RINGS["percent_gap"]  # entre le cercle et le pourcentage dessous
 MIN_RING_WIDTH = _RINGS["cell_min_width"]  # largeur minimale d'une case
 
 # Mécanique (pas des réglages d'apparence) :
 RINGS_PER_ROW = 3  # cercles par ligne sur un téléphone : sert à choisir entre grille et bande
+CELL_MARGIN = 4  # marge à gauche et à droite du cercle, dans sa case (zone qui réagit au toucher)
 CENTER_WIDTH = 0.92  # largeur utilisable dans le cercle, en fraction du diamètre intérieur
 CHAR_WIDTH = 0.55  # largeur moyenne d'un caractère, en fraction de la taille de police (estimation)
 NARROW_SPACE = "\u202f"  # espace fine insécable, entre un nombre et son unité : « 300 mg » plus court
@@ -158,7 +160,7 @@ def nutrient_ring(
         ft.Column(
             [
                 ring,
-                ft.Container(height=stroke // 2),  # le trait déborde aussi sous le cercle
+                ft.Container(height=stroke // 2 + PERCENT_GAP),  # le trait déborde aussi sous le cercle
                 ft.Text(
                     headline(nutrient, ratio, amount),
                     weight=ft.FontWeight.BOLD,
@@ -168,12 +170,13 @@ def nutrient_ring(
                 ),
             ],
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            spacing=3,
+            spacing=0,
         ),
         width=max(MIN_RING_WIDTH, size + 24),
         # Le trait du cercle déborde de moitié autour de son carré : sans cette marge, le bord
-        # arrondi de la case (qui découpe ce qui dépasse) rognerait le haut du cercle.
-        padding=stroke // 2 + 4,
+        # arrondi de la case (qui découpe ce qui dépasse) rognerait le cercle. Rien de plus en
+        # haut et en bas : l'espace entre deux lignes de cercles est GAP_VERTICAL, et lui seul.
+        padding=ft.Padding.only(left=stroke // 2 + CELL_MARGIN, right=stroke // 2 + CELL_MARGIN, top=stroke // 2),
         border_radius=12,
         ink=on_click is not None,
         on_click=(lambda e: on_click(nutrient)) if on_click else None,
@@ -200,8 +203,8 @@ def rings_grid(
             rings,
             wrap=True,
             alignment=ft.MainAxisAlignment.CENTER,
-            spacing=GRID_SPACING,
-            run_spacing=GRID_SPACING,
+            spacing=GAP_HORIZONTAL,
+            run_spacing=GAP_VERTICAL,
         ),
         alignment=ft.Alignment.TOP_CENTER,
     )
@@ -212,13 +215,13 @@ def rings_strip(rings: list[ft.Control], rows: int) -> ft.Control:
     colonne (1 et 2 dans la première colonne, 3 et 4 dans la deuxième...) : les premiers
     nutriments de la liste sont donc tous visibles sans faire défiler. La colonne coupée au bord
     droit, et une ligne d'aide dessous, montrent qu'il y en a d'autres."""
-    columns = [ft.Column(rings[i : i + rows], spacing=STRIP_ROW_SPACING) for i in range(0, len(rings), rows)]
+    columns = [ft.Column(rings[i : i + rows], spacing=GAP_VERTICAL) for i in range(0, len(rings), rows)]
     return ft.Column(
         [
             ft.Row(
                 columns,
                 scroll=ft.ScrollMode.AUTO,
-                spacing=GRID_SPACING,
+                spacing=GAP_HORIZONTAL,
                 vertical_alignment=ft.CrossAxisAlignment.START,
             ),
             ft.Row(

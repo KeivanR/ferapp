@@ -485,8 +485,9 @@ SIZE_DEFAULTS: dict[str, dict[str, float]] = {
         "name_size": 22,
         "detail_size": 8,
         "text_min": 7,
-        "spacing": 8,
-        "strip_row_spacing": 4,
+        "gap_horizontal": 8,
+        "gap_vertical": 4,
+        "percent_gap": 2,
         "percent_size": 17,
         "cell_min_width": 90,
     },
@@ -545,12 +546,14 @@ SIZE_DEFAULTS: dict[str, dict[str, float]] = {
     },
 }
 SIZE_WHOLE = {("rings", "rows_max"), ("compare", "chip_name_max")}  # nombres entiers
+SIZE_ZERO_OK = {("rings", "gap_horizontal"), ("rings", "gap_vertical"), ("rings", "percent_gap")}  # espaces : 0 permis
 
 
 def load_sizes(path: str | Path | None = None) -> dict[str, dict[str, float]]:
     """Lit et valide config/tailles.toml. Retourne {section: {clé: taille}}, complété par
-    SIZE_DEFAULTS. Toute valeur doit être un nombre positif ; sections et clés inconnues refusées
-    (une faute de frappe serait sinon ignorée sans rien dire)."""
+    SIZE_DEFAULTS. Toute valeur doit être un nombre positif (0 permis pour les espaces de
+    SIZE_ZERO_OK) ; sections et clés inconnues refusées (une faute de frappe serait sinon ignorée
+    sans rien dire)."""
     path = Path(path or DEFAULT_SIZES_PATH)
     raw = _read_toml(path)
     unknown = set(raw) - set(SIZE_DEFAULTS)
@@ -562,6 +565,8 @@ def load_sizes(path: str | Path | None = None) -> dict[str, dict[str, float]]:
             where = f"{path.name}, [{name}] {key}"
             if (name, key) in SIZE_WHOLE:
                 _whole(value, where, minimum=1)
+            elif (name, key) in SIZE_ZERO_OK:
+                _number(value, where, minimum=0)
             elif _number(value, where) <= 0:
                 raise ConfigError(f"{where} : doit être > 0 (reçu {value})")
     rings = sizes["rings"]

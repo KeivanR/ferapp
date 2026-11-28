@@ -103,7 +103,8 @@ ruff check . && ruff format . # vérifie le code et le remet en forme (pip insta
   quantité du jour et le repère (« 366/300 mg », « 1.7/5 g max », ou « sans repère ») ; **dessous**, la part du
   repère (« 91% », en vert une fois atteint, en rouge si un maximum est dépassé), ou la quantité du jour pour un
   nutriment sans repère. Le nom complet s'affiche au survol et dans le détail. Tailles des textes : `name_size`,
-  `detail_size` et `percent_size` de la section `[rings]` de `config/tailles.toml`. Jusqu'à 6 nutriments suivis, ils forment une grille centrée ; au-delà,
+  `detail_size` et `percent_size` de la section `[rings]` de `config/tailles.toml` ; espaces entre les cercles :
+  `gap_horizontal` et `gap_vertical` (et `percent_gap`, entre un cercle et son pourcentage). Jusqu'à 6 nutriments suivis, ils forment une grille centrée ; au-delà,
   ils restent sur 2 lignes (`rows_max`) et on fait glisser la bande vers la gauche pour voir les autres — les
   premiers de la liste sont toujours visibles, et le repas du jour reste à l'écran. Leur taille dépend du nombre de
   nutriments suivis : un seul -> un très grand cercle (`size_max`), beaucoup -> des cercles plus petits (jusqu'au

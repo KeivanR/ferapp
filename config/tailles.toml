@@ -50,11 +50,13 @@ rows_max = 2
 # augmenter une valeur ne change rien, c'est que le texte n'a plus la place (raccourcis alors le
 # nom court, `short` du nutriment dans config.toml).
 name_size = 22       # nom court du nutriment (« Fe », « B12 »)
-detail_size = 7      # « 366/300 mg » (ou « sans repère »)
+detail_size = 8      # « 366/300 mg » (ou « sans repère »)
 text_min = 7
-spacing = 8          # espace entre deux cercles
-strip_row_spacing = 4  # espace entre les lignes de la bande qui défile
-percent_size = 18    # « 91% » sous le cercle (ou la quantité, pour un nutriment sans repère)
+# Espaces entre les cercles (0 accepté) :
+gap_horizontal = 8   # entre deux cercles d'une même ligne
+gap_vertical = 2     # entre deux lignes de cercles (sous le pourcentage, avant le cercle suivant)
+percent_gap = 1      # entre un cercle et son pourcentage, dessous
+percent_size = 17    # « 91% » sous le cercle (ou la quantité, pour un nutriment sans repère)
 cell_min_width = 90  # largeur minimale d'une case (sinon : le cercle et sa marge)
 
 [nutrient_detail]
