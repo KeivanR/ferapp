@@ -24,14 +24,17 @@ from nutrition import NUTRIENTS, intake_ratio, intake_status
 
 from .context import AppContext, BrowseSettings
 from .layout import show_popup
-from .style import COLOR_CUSTOM, COMPARE_MAX_FOODS, LIST_PAGE_SIZE, status_color
+from .style import COLOR_CUSTOM, COMPARE_MAX_FOODS, LIST_PAGE_SIZE, SIZES, TEXT_LARGE, TEXT_SMALL, status_color
 from .widgets import fmt
 
 NUTRIENT_BY_KEY = {n["key"]: n for n in NUTRIENTS}
-BAR_HEIGHT = 6
-COMPACT_ROW_HEIGHT = 30  # une ligne de l'onglet Aliments (nom sur une ligne, sans barre)
-COMPACT_ICON = 18
-FAB_CLEARANCE = 72  # marge sous une liste, pour que le bouton flottant « Comparer » n'en cache pas la fin
+# Tailles : config/tailles.toml, sections [lists] et [foods_list].
+BAR_HEIGHT = SIZES["lists"]["bar_height"]
+VALUE_SIZE = SIZES["lists"]["value_size"]  # valeur à droite d'une recette
+COMPARE_BUTTON = SIZES["lists"]["compare_button"]  # case « comparer » d'une recette
+FAB_CLEARANCE = SIZES["lists"]["fab_clearance"]  # le bouton flottant « Comparer » ne cache pas la fin
+COMPACT_ROW_HEIGHT = SIZES["foods_list"]["row_height"]  # une ligne de l'onglet Aliments
+COMPACT_ICON = SIZES["foods_list"]["compare_icon"]
 MUTED = ft.Colors.GREY_700
 
 
@@ -100,7 +103,7 @@ def show_nutrient_picker(
                 on_select=lambda e, k=n["key"]: pick(k),
             )
         sections += [
-            ft.Text(group, size=12, weight=ft.FontWeight.W_600, color=MUTED),
+            ft.Text(group, size=TEXT_SMALL, weight=ft.FontWeight.W_600, color=MUTED),
             ft.Row([chips[n["key"]] for n in nutrients], wrap=True, spacing=6, run_spacing=0),
         ]
     help_text = (
@@ -110,8 +113,8 @@ def show_nutrient_picker(
     )
     content = ft.Column(
         [
-            ft.Text("Classer par", size=20, weight=ft.FontWeight.BOLD),
-            ft.Text(help_text, size=12, color=MUTED),
+            ft.Text("Classer par", size=TEXT_LARGE, weight=ft.FontWeight.BOLD),
+            ft.Text(help_text, size=TEXT_SMALL, color=MUTED),
             ft.Column(sections, spacing=6, scroll=ft.ScrollMode.AUTO, height=360),
             *([ft.Row([validate], alignment=ft.MainAxisAlignment.END)] if multiple else []),
         ],
@@ -257,15 +260,15 @@ def item_row(
                     color=COLOR_CUSTOM if custom else None,
                     expand=True,
                 ),
-                ft.Text(value, size=13, weight=ft.FontWeight.W_600, text_align=ft.TextAlign.RIGHT),
+                ft.Text(value, size=VALUE_SIZE, weight=ft.FontWeight.W_600, text_align=ft.TextAlign.RIGHT),
             ],
             vertical_alignment=ft.CrossAxisAlignment.START,
         ),
-        ft.Text(subtitle, size=12, color=MUTED),
+        ft.Text(subtitle, size=TEXT_SMALL, color=MUTED),
         value_bar(fraction, color),
     ]
     if details:
-        texts.append(ft.Text(details, size=12, color=MUTED))
+        texts.append(ft.Text(details, size=TEXT_SMALL, color=MUTED))
     return ft.Container(
         ft.Row(
             [ft.Column(texts, spacing=4, expand=True), compare],
@@ -313,7 +316,7 @@ def compare_toggle(ctx: AppContext, name: str, on_change: Callable[[], None], co
         on_change()
 
     paint()
-    size = COMPACT_ROW_HEIGHT if compact else 40
+    size = COMPACT_ROW_HEIGHT if compact else COMPARE_BUTTON
     return ft.Container(
         icon,
         width=size,

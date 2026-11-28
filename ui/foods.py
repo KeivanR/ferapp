@@ -46,22 +46,27 @@ from .browse import (
 )
 from .context import AppContext
 from .layout import card, screen_title, set_fab, show_screen
-from .style import COLOR_CUSTOM, FAMILY_PREFIXES, FOODS_TAB, LIST_PAGE_SIZE
+from .style import COLOR_CUSTOM, FAMILY_PREFIXES, FOODS_TAB, LIST_PAGE_SIZE, SIZES
 from .widgets import fmt, plural
 
-# Colonnes d'une ligne serrée (food_row) : le nom prend toute la place restante.
-DOT_SIZE = 8
-PORTION_WIDTH = 42
-AMOUNT_WIDTH = 60
-PERCENT_WIDTH = 48
-CELL_SPACING = 6
+# Tailles : config/tailles.toml, section [foods_list]. Le nom prend toute la place restante.
+_LIST = SIZES["foods_list"]
+NAME_SIZE = _LIST["name_size"]
+AMOUNT_SIZE = _LIST["amount_size"]
+PERCENT_SIZE = _LIST["percent_size"]  # part du repère et portion
+HEADER_SIZE = _LIST["header_size"]
+DOT_SIZE = _LIST["dot_size"]
+PORTION_WIDTH = _LIST["portion_width"]
+AMOUNT_WIDTH = _LIST["amount_width"]
+PERCENT_WIDTH = _LIST["percent_width"]
+CELL_SPACING = _LIST["cell_spacing"]
 
 
 def table_header(nutrient: dict, reference: float | None, per_portion: bool) -> ft.Control:
     """En-tête des colonnes : « Aliment · (Portion) · Fer · % du repère »."""
 
     def head(text: str, width: int | None = None, align=ft.TextAlign.RIGHT, expand: bool = False) -> ft.Control:
-        return ft.Text(text, size=11, color=MUTED, width=width, text_align=align, expand=expand, no_wrap=True)
+        return ft.Text(text, size=HEADER_SIZE, color=MUTED, width=width, text_align=align, expand=expand, no_wrap=True)
 
     goal = "max" if nutrient["goal"] == GOAL_MAX else "repère"
     return ft.Container(
@@ -107,14 +112,16 @@ def food_row(
     ligne (coupé par « … » s'il est trop long : la fiche le donne en entier), portion, quantité,
     part du repère, et la case « comparer »."""
     custom = bool(food.get("custom"))
-    portion_cell = [ft.Text(portion, size=12, color=MUTED, width=PORTION_WIDTH, text_align=ft.TextAlign.RIGHT)]
+    portion_cell = [
+        ft.Text(portion, size=PERCENT_SIZE, color=MUTED, width=PORTION_WIDTH, text_align=ft.TextAlign.RIGHT)
+    ]
     return ft.Container(
         ft.Row(
             [
                 ft.Container(width=DOT_SIZE, height=DOT_SIZE, border_radius=DOT_SIZE // 2, bgcolor=color),
                 ft.Text(
                     display_name(food),
-                    size=13,
+                    size=NAME_SIZE,
                     color=COLOR_CUSTOM if custom else None,
                     weight=ft.FontWeight.W_600 if custom else None,
                     max_lines=1,
@@ -123,9 +130,20 @@ def food_row(
                     tooltip=food["name"],
                 ),
                 *(portion_cell if portion else []),
-                ft.Text(amount, size=13, weight=ft.FontWeight.W_600, width=AMOUNT_WIDTH, text_align=ft.TextAlign.RIGHT),
                 ft.Text(
-                    percent, size=12, color=MUTED, width=PERCENT_WIDTH, text_align=ft.TextAlign.RIGHT, no_wrap=True
+                    amount,
+                    size=AMOUNT_SIZE,
+                    weight=ft.FontWeight.W_600,
+                    width=AMOUNT_WIDTH,
+                    text_align=ft.TextAlign.RIGHT,
+                ),
+                ft.Text(
+                    percent,
+                    size=PERCENT_SIZE,
+                    color=MUTED,
+                    width=PERCENT_WIDTH,
+                    text_align=ft.TextAlign.RIGHT,
+                    no_wrap=True,
                 ),
                 compare,
             ],

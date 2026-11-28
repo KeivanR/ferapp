@@ -6,6 +6,9 @@
 #  signalée avec le nom du nutriment concerné : l'app refuse de démarrer plutôt
 #  que d'afficher de faux chiffres.
 #
+#  Les tailles de l'interface (textes, cercles, listes, marges) sont dans
+#  config/tailles.toml.
+#
 #  ATTENTION : les apports de référence ci-dessous sont des ordres de grandeur
 #  saisis pour le prototype (inspirés des références EFSA / ANSES). À vérifier
 #  avant tout usage réel ; l'app n'est pas un dispositif médical.
@@ -37,15 +40,8 @@ menstruation_age_range = [12, 50]
 default_groups = ["Minéraux", "Vitamines"]
 
 [display]
-# Diamètre des cercles de complétion (pixels) : ring_size quand beaucoup de nutriments sont
-# suivis, jusqu'à ring_size_max quand il n'y en a qu'un seul (voir ui/rings.py).
-ring_size = 72
-ring_size_max = 200
-ring_stroke_width = 9
-# Nombre maximal de lignes de cercles sur l'accueil : s'il y a plus de nutriments suivis que ce qui
-# tient (3 par ligne sur un téléphone), les cercles restent sur ring_rows_max lignes et on fait
-# glisser la bande vers la gauche pour voir les autres. Ainsi, le repas du jour reste visible.
-ring_rows_max = 2
+# Couleurs, durées et seuils de l'affichage. Les TAILLES (textes, cercles, listes, marges) sont
+# toutes dans config/tailles.toml.
 # Cercles de l'accueil : color_todo tant que l'apport recommandé n'est pas atteint, color_done ensuite.
 # Cases de l'onglet Semaine : color_low sous low_threshold %, color_todo ensuite, color_done à 100 %.
 low_threshold = 50
@@ -155,6 +151,10 @@ icon = "VISIBILITY_OUTLINED"
 #  Nutriments suivis (l'ordre ici = l'ordre des cercles et des cases du profil)
 #
 #    label, unit, group : affichage
+#    short              : nom court, écrit DANS le cercle de l'accueil (« Fe », « B12 », « Prot »).
+#                         Le plus court possible pour rester gros (2-3 caractères) ; deux
+#                         nutriments ne peuvent pas avoir le même. Facultatif : par défaut, les
+#                         3 premières lettres du label. Le nom complet reste dans le détail.
 #    csv_column         : colonne correspondante dans foods.csv
 #    ciqual             : (build_foods.py) expressions régulières sur l'en-tête Ciqual, essayées
 #                         dans l'ordre ; une sous-liste = valeurs additionnées (ex. D2 + D3)
@@ -191,6 +191,7 @@ icon = "VISIBILITY_OUTLINED"
 
 [nutrients.fer]
 label = "Fer"
+short = "Fe"
 unit = "mg"
 group = "Minéraux"
 csv_column = "fer_mg"
@@ -205,6 +206,7 @@ allaitement = 10
 
 [nutrients.calcium]
 label = "Calcium"
+short = "Ca"
 unit = "mg"
 group = "Minéraux"
 csv_column = "calcium_mg"
@@ -215,6 +217,7 @@ femme = [[3, 450], [10, 800], [17, 1150], [24, 1000], [200, 950]]
 
 [nutrients.magnesium]
 label = "Magnésium"
+short = "Mg"
 unit = "mg"
 group = "Minéraux"
 csv_column = "magnesium_mg"
@@ -225,6 +228,7 @@ femme = [[3, 170], [10, 230], [14, 250], [17, 300], [200, 300]]
 
 [nutrients.zinc]
 label = "Zinc"
+short = "Zn"
 unit = "mg"
 group = "Minéraux"
 csv_column = "zinc_mg"
@@ -237,6 +241,7 @@ allaitement = 11.8
 
 [nutrients.potassium]
 label = "Potassium"
+short = "K"
 unit = "mg"
 group = "Minéraux"
 csv_column = "potassium_mg"
@@ -248,6 +253,7 @@ allaitement = 4000
 
 [nutrients.iode]
 label = "Iode"
+short = "I"
 unit = "µg"
 group = "Minéraux"
 csv_column = "iode_ug"
@@ -260,6 +266,7 @@ allaitement = 200
 
 [nutrients.selenium]
 label = "Sélénium"
+short = "Se"
 unit = "µg"
 group = "Minéraux"
 csv_column = "selenium_ug"
@@ -273,6 +280,7 @@ allaitement = 85
 
 [nutrients.vitamine_a]
 label = "Vitamine A"
+short = "A"
 unit = "µg"                  # équivalents rétinol
 group = "Vitamines"
 csv_column = "vitamine_a_ug"
@@ -285,6 +293,7 @@ allaitement = 1300
 
 [nutrients.vitamine_d]
 label = "Vitamine D"
+short = "D"
 unit = "µg"
 group = "Vitamines"
 csv_column = "vitamine_d_ug"
@@ -296,6 +305,7 @@ femme = [[200, 15]]
 
 [nutrients.vitamine_e]
 label = "Vitamine E"
+short = "E"
 unit = "mg"                  # alpha-tocophérol
 group = "Vitamines"
 csv_column = "vitamine_e_mg"
@@ -307,6 +317,7 @@ femme = [[3, 6], [10, 9], [14, 11], [200, 11]]
 
 [nutrients.vitamine_k]
 label = "Vitamine K"
+short = "K1"
 unit = "µg"                  # vitamine K1
 group = "Vitamines"
 csv_column = "vitamine_k1_ug"
@@ -317,6 +328,7 @@ femme = [[3, 12], [6, 20], [10, 30], [14, 45], [17, 65], [200, 70]]
 
 [nutrients.vitamine_c]
 label = "Vitamine C"
+short = "C"
 unit = "mg"
 group = "Vitamines"
 csv_column = "vitamine_c_mg"
@@ -329,6 +341,7 @@ allaitement = 155
 
 [nutrients.vitamine_b9]
 label = "Vitamine B9"
+short = "B9"
 unit = "µg"                  # folates
 group = "Vitamines"
 csv_column = "vitamine_b9_ug"
@@ -342,6 +355,7 @@ allaitement = 500
 
 [nutrients.vitamine_b12]
 label = "Vitamine B12"
+short = "B12"
 unit = "µg"
 group = "Vitamines"
 csv_column = "vitamine_b12_ug"
@@ -363,6 +377,7 @@ allaitement = 5
 
 [nutrients.proteines]
 label = "Protéines"
+short = "Prot"
 unit = "g"
 group = "Macronutriments et eau"
 csv_column = "proteines_g"
@@ -375,6 +390,7 @@ allaitement = 67
 
 [nutrients.glucides]
 label = "Glucides"
+short = "Gluc"
 unit = "g"
 group = "Macronutriments et eau"
 csv_column = "glucides_g"
@@ -385,6 +401,7 @@ femme = [[3, 145], [6, 195], [10, 235], [200, 260]]
 
 [nutrients.lipides]
 label = "Lipides"
+short = "Lip"
 unit = "g"
 group = "Macronutriments et eau"
 csv_column = "lipides_g"
@@ -395,6 +412,7 @@ femme = [[3, 40], [6, 52], [10, 63], [200, 70]]
 
 [nutrients.fibres]
 label = "Fibres"
+short = "Fib"
 unit = "g"
 group = "Macronutriments et eau"
 csv_column = "fibres_g"
@@ -405,6 +423,7 @@ femme = [[3, 10], [6, 14], [10, 16], [14, 19], [17, 21], [200, 30]]
 
 [nutrients.eau]
 label = "Eau"
+short = "Eau"
 unit = "g"                   # 1 g d'eau = 1 mL
 group = "Macronutriments et eau"
 csv_column = "eau_g"
@@ -423,6 +442,7 @@ allaitement = 2700
 
 [nutrients.sucres]
 label = "Sucres"
+short = "Suc"
 unit = "g"
 group = "Glucides en détail"
 csv_column = "sucres_g"
@@ -434,6 +454,7 @@ femme = [[7, 60], [12, 75], [200, 100]]
 
 [nutrients.glucose]
 label = "Glucose"
+short = "Glc"
 unit = "g"
 group = "Glucides en détail"
 csv_column = "glucose_g"
@@ -441,6 +462,7 @@ ciqual = ['^Glucose \(g']
 
 [nutrients.fructose]
 label = "Fructose"
+short = "Fru"
 unit = "g"
 group = "Glucides en détail"
 csv_column = "fructose_g"
@@ -448,6 +470,7 @@ ciqual = ['^Fructose \(g']
 
 [nutrients.galactose]
 label = "Galactose"
+short = "Gal"
 unit = "g"
 group = "Glucides en détail"
 csv_column = "galactose_g"
@@ -455,6 +478,7 @@ ciqual = ['^Galactose \(g']
 
 [nutrients.saccharose]
 label = "Saccharose"
+short = "Sac"
 unit = "g"
 group = "Glucides en détail"
 csv_column = "saccharose_g"
@@ -462,6 +486,7 @@ ciqual = ['^Saccharose \(g']
 
 [nutrients.lactose]
 label = "Lactose"
+short = "Lac"
 unit = "g"
 group = "Glucides en détail"
 csv_column = "lactose_g"
@@ -469,6 +494,7 @@ ciqual = ['^Lactose \(g']
 
 [nutrients.maltose]
 label = "Maltose"
+short = "Mal"
 unit = "g"
 group = "Glucides en détail"
 csv_column = "maltose_g"
@@ -476,6 +502,7 @@ ciqual = ['^Maltose \(g']
 
 [nutrients.amidon]
 label = "Amidon"
+short = "Ami"
 unit = "g"
 group = "Glucides en détail"
 csv_column = "amidon_g"
@@ -490,6 +517,7 @@ ciqual = ['^Amidon \(g']
 
 [nutrients.sel]
 label = "Sel"
+short = "Sel"
 unit = "g"
 group = "À surveiller"
 csv_column = "sel_g"
@@ -501,6 +529,7 @@ femme = [[3, 2], [6, 3], [200, 5]]
 
 [nutrients.alcool]
 label = "Alcool"
+short = "Alc"
 unit = "g"
 group = "À surveiller"
 csv_column = "alcool_g"
@@ -514,6 +543,7 @@ allaitement = 0
 
 [nutrients.cholesterol]
 label = "Cholestérol"
+short = "Chol"
 unit = "mg"
 group = "À surveiller"
 csv_column = "cholesterol_mg"

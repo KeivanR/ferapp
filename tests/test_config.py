@@ -4,7 +4,15 @@ import textwrap
 
 import pytest
 
-from config import ConfigError, load_common_foods, load_config, load_default_units, load_resources
+from config import (
+    SIZE_DEFAULTS,
+    ConfigError,
+    load_common_foods,
+    load_config,
+    load_default_units,
+    load_resources,
+    load_sizes,
+)
 
 VALID = """
 [nutrients.fer]
@@ -103,7 +111,7 @@ def test_duplicate_csv_column_is_rejected(tmp_path):
         ("[app]\nnope = 1\n", "clés inconnues"),
         ("[profile]\nage_min = 50\nage_max = 40\n", "age_min"),
         ("[profile]\nmenstruation_age_range = [50, 12]\n", "menstruation_age_range"),
-        ("[display]\nring_size = 2\n", "ring_size"),
+        ("[display]\nring_size = 72\n", "clés inconnues"),  # les tailles sont dans tailles.toml
         ('[foods_build]\nrequired_group = "Inconnu"\n', "aucun groupe"),
         ("[app]\nsuggestions_max = 0\n", "suggestions_max"),
         ("[app]\nhistory_years = 0\n", "history_years"),
@@ -298,3 +306,55 @@ def test_common_foods_are_parsed_and_validated(tmp_path):
         load_common_foods(path)
     with pytest.raises(ConfigError, match="introuvable"):
         load_common_foods(tmp_path / "absent.csv")
+
+
+def test_shipped_sizes_file_lists_every_size():
+    """config/tailles.toml est valide et donne TOUTES les tailles : c'est la seule page à ouvrir
+    pour en changer une (aucune n'est cachée dans le code)."""
+    import tomllib
+    from pathlib import Path
+
+    assert load_sizes() is not None
+    with open(Path(__file__).parent.parent / "config" / "tailles.toml", "rb") as f:
+        shipped = tomllib.load(f)
+    assert {s: set(v) for s, v in shipped.items()} == {s: set(v) for s, v in SIZE_DEFAULTS.items()}
+
+
+@pytest.mark.parametrize(
+    "content, expected",
+    [
+        ("[rings]\ndetail_size = 0\n", "> 0"),
+        ('[text]\nsmall = "12"\n', "nombre"),
+        ("[text]\nsmal = 12\n", "clés inconnues"),
+        ("[cercles]\nsize = 72\n", "sections inconnues"),
+        ("[rings]\nrows_max = 1.5\n", "entier"),
+        ("[rings]\nsize = 100\nsize_max = 80\n", "size_max"),
+    ],
+)
+def test_invalid_sizes_are_rejected(tmp_path, content, expected):
+    path = tmp_path / "tailles.toml"
+    path.write_text(content, encoding="utf-8")
+    with pytest.raises(ConfigError, match=expected):
+        load_sizes(path)
+
+
+def test_missing_sizes_keep_their_default(tmp_path):
+    path = tmp_path / "tailles.toml"
+    path.write_text("[rings]\ndetail_size = 7\n", encoding="utf-8")
+    sizes = load_sizes(path)
+    assert sizes["rings"]["detail_size"] == 7
+    assert sizes["text"]["small"] == SIZE_DEFAULTS["text"]["small"]
+
+
+def test_short_names_default_and_must_be_unique(tmp_path):
+    shipped = load_config()["nutrients"]
+    assert {n["key"]: n["short"] for n in shipped}["fer"] == "Fe"
+    assert len({n["short"] for n in shipped}) == len(shipped)  # tous différents
+    # sans « short » : les 3 premières lettres du label
+    assert load_config(write(tmp_path, VALID))["nutrients"][0]["short"] == "Fer"
+    other = VALID.replace("[nutrients.fer]", "[nutrients.fer2]").replace("fer_mg", "fer2_mg")
+    other = other.replace("nutrients.fer.reference", "nutrients.fer2.reference")
+    with pytest.raises(ConfigError, match="déjà pris"):
+        load_config(write(tmp_path, VALID + other))
+    with pytest.raises(ConfigError, match="short"):
+        load_config(write(tmp_path, VALID.replace('label = "Fer"', 'label = "Fer"\nshort = ""')))

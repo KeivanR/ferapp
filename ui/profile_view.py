@@ -11,6 +11,7 @@ from nutrition import GROUPS, NUTRIENTS, WOMAN_STATUSES, Profile, recommended_in
 
 from .context import AppContext
 from .layout import card, show_screen
+from .style import ICONS, TEXT_HEADING, TEXT_LARGE, TEXT_SMALL, TEXT_SUBTITLE
 from .widgets import group_icon, icon_badge, reference_label
 
 
@@ -23,13 +24,16 @@ def identity_card(profile: Profile) -> ft.Control:
     """« Femme · 30 ans » et, pour une femme, sa situation."""
     is_woman = profile.sex == "F"
     lines: list[ft.Control] = [
-        ft.Text(f"{'Femme' if is_woman else 'Homme'} · {profile.age} ans", size=20, weight=ft.FontWeight.BOLD)
+        ft.Text(f"{'Femme' if is_woman else 'Homme'} · {profile.age} ans", size=TEXT_LARGE, weight=ft.FontWeight.BOLD)
     ]
     if is_woman:
         lines.append(ft.Text(WOMAN_STATUSES[profile.effective_status()]["label"], color=ft.Colors.GREY_700))
     return card(
         ft.Row(
-            [icon_badge(ft.Icons.WOMAN if is_woman else ft.Icons.MAN, size=56), ft.Column(lines, spacing=0)],
+            [
+                icon_badge(ft.Icons.WOMAN if is_woman else ft.Icons.MAN, size=ICONS["profile_avatar"]),
+                ft.Column(lines, spacing=0),
+            ],
             spacing=16,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
@@ -62,8 +66,8 @@ def group_card(group: dict, nutrients: list[dict], references: dict[str, float |
                         icon_badge(group_icon(group)),
                         ft.Column(
                             [
-                                ft.Text(group["name"], size=16, weight=ft.FontWeight.W_600),
-                                ft.Text(followed_count(len(nutrients)), size=12, color=ft.Colors.GREY_700),
+                                ft.Text(group["name"], size=TEXT_SUBTITLE, weight=ft.FontWeight.W_600),
+                                ft.Text(followed_count(len(nutrients)), size=TEXT_SMALL, color=ft.Colors.GREY_700),
                             ],
                             spacing=0,
                         ),
@@ -106,11 +110,11 @@ def show_profile(ctx: AppContext) -> None:
             [
                 identity_card(current),
                 ft.Container(height=4),
-                ft.Text("Tes repères journaliers", size=18, weight=ft.FontWeight.W_600),
+                ft.Text("Tes repères journaliers", size=TEXT_HEADING, weight=ft.FontWeight.W_600),
                 ft.Text(
                     "Calculés d'après ton profil. « max » : un maximum à ne pas dépasser ; « sans repère » : "
                     "l'app affiche seulement la quantité du jour.",
-                    size=12,
+                    size=TEXT_SMALL,
                     color=ft.Colors.GREY_700,
                 ),
                 *cards,
@@ -119,7 +123,7 @@ def show_profile(ctx: AppContext) -> None:
                         ft.Text(
                             f"{others} autre{'s' if others > 1 else ''} nutriment{'s' if others > 1 else ''} "
                             "à suivre si tu veux : touche « Modifier ».",
-                            size=12,
+                            size=TEXT_SMALL,
                             color=ft.Colors.GREY_700,
                         )
                     ]

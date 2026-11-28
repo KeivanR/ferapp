@@ -20,10 +20,13 @@ from nutrition import GOAL_MAX, STATUS_DONE, STATUS_INFO, STATUS_OVER, food_cont
 from .context import AppContext
 from .layout import show_popup
 from .rings import segmented_ring
-from .style import CHART_COLOR_OTHER, CHART_COLORS, status_color
+from .style import CHART_COLOR_OTHER, CHART_COLORS, SIZES, TEXT_BODY, TEXT_SMALL, TEXT_WINDOW_TITLE, status_color
 from .widgets import fmt, reference_label
 
-BIG_RING_SIZE = 200
+# Tailles : config/tailles.toml, section [nutrient_detail].
+BIG_RING_SIZE = SIZES["nutrient_detail"]["ring_size"]
+CENTER_SIZE = SIZES["nutrient_detail"]["percent_size"]  # « 91% » au centre
+CHECK_SIZE = SIZES["nutrient_detail"]["check_size"]  # coche au centre, apport atteint
 
 
 def show_nutrient_detail(
@@ -50,11 +53,11 @@ def show_nutrient_detail(
     segments = [(filled * item["amount"] / total, color) for item, color in zip(items, colors)] if total else []
 
     if status == STATUS_DONE:
-        headline: ft.Control = ft.Icon(ft.Icons.CHECK, color=status_color(status), size=40)
+        headline: ft.Control = ft.Icon(ft.Icons.CHECK, color=status_color(status), size=CHECK_SIZE)
     else:
         headline = ft.Text(
             fmt(total) if ratio is None else f"{ratio * 100:.0f}%",
-            size=34,
+            size=CENTER_SIZE,
             weight=ft.FontWeight.BOLD,
             color=status_color(status) if status == STATUS_OVER else None,
         )
@@ -65,7 +68,7 @@ def show_nutrient_detail(
     center = ft.Column(
         [
             headline,
-            ft.Text(under, size=13, color=ft.Colors.GREY_700),
+            ft.Text(under, size=TEXT_BODY, color=ft.Colors.GREY_700),
         ],
         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
         alignment=ft.MainAxisAlignment.CENTER,
@@ -79,8 +82,10 @@ def show_nutrient_detail(
         return ft.Row(
             [
                 ft.Container(width=14, height=14, border_radius=4, bgcolor=color),
-                ft.Text(item["food"], size=13, expand=True, italic=item["other"]),
-                ft.Text(f"{fmt(item['amount'])} {unit} · {share * 100:.0f} %", size=13, color=ft.Colors.GREY_700),
+                ft.Text(item["food"], size=TEXT_BODY, expand=True, italic=item["other"]),
+                ft.Text(
+                    f"{fmt(item['amount'])} {unit} · {share * 100:.0f} %", size=TEXT_BODY, color=ft.Colors.GREY_700
+                ),
             ],
             spacing=10,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -112,7 +117,7 @@ def show_nutrient_detail(
                 [
                     ft.Column(
                         [
-                            ft.Text(nutrient["label"], size=22, weight=ft.FontWeight.BOLD),
+                            ft.Text(nutrient["label"], size=TEXT_WINDOW_TITLE, weight=ft.FontWeight.BOLD),
                             *([ft.Text(day_label, color=ft.Colors.GREY_700)] if day_label else []),
                         ],
                         spacing=0,
@@ -123,7 +128,7 @@ def show_nutrient_detail(
             ),
             ft.Container(segmented_ring(segments, BIG_RING_SIZE, center), alignment=ft.Alignment.CENTER),
             ft.Container(height=4),
-            *([ft.Text(caption, size=12, color=ft.Colors.GREY_700)] if caption else []),
+            *([ft.Text(caption, size=TEXT_SMALL, color=ft.Colors.GREY_700)] if caption else []),
             legend,
             *(
                 [

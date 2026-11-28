@@ -36,15 +36,18 @@ from .context import AppContext
 from .dates import DAY_LETTERS, day_title, week_label
 from .layout import screen_title, show_screen
 from .nutrient_detail import show_nutrient_detail
-from .style import LOW_THRESHOLD, WEEK_ARROW_MS, WEEKS_MIN, status_color
+from .style import ICONS, LOW_THRESHOLD, SIZES, TEXT_BODY, TEXT_SMALL, TEXT_TINY, WEEK_ARROW_MS, WEEKS_MIN, status_color
 from .widgets import fmt, mouse_draggable
 
-LABEL_WIDTH = 100  # colonne des noms de nutriments ; les 7 colonnes de jours se partagent le reste
-CELL_HEIGHT = 34
-CELL_SPACING = 4
-HEADER_HEIGHT = 40  # ligne des jours
-ROW_HEIGHT = 38  # une ligne de nutriment (nom + moyenne)
-SUMMARY_HEIGHT = 24  # « 4 jours notés sur 7 »
+# Tailles : config/tailles.toml, section [week].
+_WEEK = SIZES["week"]
+LABEL_WIDTH = _WEEK["label_width"]  # colonne des noms de nutriments ; les 7 jours se partagent le reste
+CELL_HEIGHT = _WEEK["cell_height"]
+CELL_SPACING = _WEEK["cell_spacing"]
+HEADER_HEIGHT = _WEEK["header_height"]  # ligne des jours
+ROW_HEIGHT = _WEEK["row_height"]  # une ligne de nutriment (nom + moyenne)
+SUMMARY_HEIGHT = _WEEK["summary_height"]  # « 4 jours notés sur 7 »
+LEGEND_CELL_WIDTH = _WEEK["legend_cell_width"]  # case d'exemple de la légende
 
 
 def intake_cell(
@@ -73,15 +76,15 @@ def intake_cell(
         # Pas de pourcentage possible : la quantité.
         text = f"{ratio * 100:.0f}" if ratio is not None else fmt(amount) if amount else "0"
         if status == STATUS_DONE:
-            content, bgcolor = ft.Icon(ft.Icons.CHECK, color=ft.Colors.WHITE, size=18), color
+            content, bgcolor = ft.Icon(ft.Icons.CHECK, color=ft.Colors.WHITE, size=ICONS["small"]), color
         elif status == STATUS_OVER:
-            content = ft.Text(text, size=12, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE)
+            content = ft.Text(text, size=TEXT_SMALL, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE)
             bgcolor = color
         elif status == STATUS_INFO:
-            content = ft.Text(text, size=11, color=ft.Colors.GREY_800)
+            content = ft.Text(text, size=TEXT_TINY, color=ft.Colors.GREY_800)
             bgcolor = ft.Colors.with_opacity(0.16, color)
         else:
-            content = ft.Text(text, size=12, weight=ft.FontWeight.W_600)
+            content = ft.Text(text, size=TEXT_SMALL, weight=ft.FontWeight.W_600)
             bgcolor = ft.Colors.with_opacity(0.25 + 0.45 * min(ratio or 0.0, 1.0), color)
     return ft.Container(
         content,
@@ -104,7 +107,7 @@ def day_header(day: datetime.date, today: datetime.date, on_click: Callable[[], 
     return ft.Container(
         ft.Column(
             [
-                ft.Text(DAY_LETTERS[day.weekday()], color=color, weight=weight, size=12),
+                ft.Text(DAY_LETTERS[day.weekday()], color=color, weight=weight, size=TEXT_SMALL),
                 ft.Text(str(day.day), color=color, weight=weight),
             ],
             spacing=0,
@@ -123,7 +126,7 @@ def nutrient_label(label: str, average_text: ft.Text) -> ft.Control:
     """Nom d'un nutriment et sa moyenne, dans la colonne fixe de gauche. `average_text` est mis à
     jour par set_average à chaque changement de semaine."""
     return ft.Container(
-        ft.Column([ft.Text(label, size=13, weight=ft.FontWeight.W_600), average_text], spacing=0),
+        ft.Column([ft.Text(label, size=TEXT_BODY, weight=ft.FontWeight.W_600), average_text], spacing=0),
         width=LABEL_WIDTH,
         height=ROW_HEIGHT,
         alignment=ft.Alignment.CENTER_LEFT,
@@ -156,7 +159,11 @@ def legend(shown: list[dict]) -> ft.Control:
 
     def item(cell: ft.Control, text: str) -> ft.Control:
         return ft.Row(
-            [ft.Container(cell, width=30), ft.Text(text, size=12, color=ft.Colors.GREY_700, expand=True)], spacing=6
+            [
+                ft.Container(cell, width=LEGEND_CELL_WIDTH),
+                ft.Text(text, size=TEXT_SMALL, color=ft.Colors.GREY_700, expand=True),
+            ],
+            spacing=6,
         )
 
     def sample(goal: str | None, amount: float | None) -> ft.Control:
@@ -178,7 +185,9 @@ def legend(shown: list[dict]) -> ft.Control:
         items.append(item(sample(None, 12), "nutriment sans repère : quantité du jour"))
     items += [
         item(sample(GOAL_MIN, None), "rien noté ce jour-là"),
-        ft.Text("La moyenne ne compte que les jours où tu as noté quelque chose.", size=12, color=ft.Colors.GREY_700),
+        ft.Text(
+            "La moyenne ne compte que les jours où tu as noté quelque chose.", size=TEXT_SMALL, color=ft.Colors.GREY_700
+        ),
     ]
     return ft.Column(items, spacing=6)
 
@@ -272,7 +281,7 @@ def show_week(ctx: AppContext) -> None:
             pages[index].content = week_table(summary_of(index), shown, recommended, today, open_detail, open_day)
 
     # Colonne fixe de gauche : les noms ne bougent pas, les moyennes suivent la semaine affichée.
-    average_texts = {n["key"]: ft.Text(size=11) for n in shown}
+    average_texts = {n["key"]: ft.Text(size=TEXT_TINY) for n in shown}
     labels = ft.Column(
         [
             ft.Container(height=HEADER_HEIGHT),  # en face de la ligne des jours

@@ -20,14 +20,14 @@ from nutrition import NUTRIENTS, normalize
 from .browse import FAB_CLEARANCE, compare_fab
 from .context import AppContext
 from .layout import show_screen
-from .style import COLOR_CUSTOM, COMPARE_MAX_FOODS
+from .style import COLOR_CUSTOM, COMPARE_MAX_FOODS, SIZES, TEXT_HEADING, TEXT_PAGE_TITLE, TEXT_SMALL
 from .widgets import fmt, plural
 
-VALUE_WIDTH = 90  # largeur d'une colonne de valeurs (« 1284 mg »)
+VALUE_WIDTH = SIZES["food_detail"]["value_width"]  # une colonne de valeurs (« 1284 mg ») ; config/tailles.toml
 
 
 def section_title(text: str) -> ft.Control:
-    return ft.Text(text, size=18, weight=ft.FontWeight.W_600)
+    return ft.Text(text, size=TEXT_HEADING, weight=ft.FontWeight.W_600)
 
 
 def value_row(label: str, *values: str, muted: bool = False) -> ft.Control:
@@ -44,11 +44,11 @@ def recipe_section(food: dict) -> list[ft.Control]:
     rows = [value_row(i["food"], f"{fmt(i['grams'])} g") for i in ingredients]
     if food.get("servings"):
         weights_note = f"{plural(food['servings'], 'part')} de {fmt(food['portion']['grams'])} g"
-        rows.append(ft.Text(weights_note, size=12, color=ft.Colors.GREY_700))
-    weights = [ft.Text(f"Poids total des ingrédients : {fmt(total)} g", size=12, color=ft.Colors.GREY_700)]
+        rows.append(ft.Text(weights_note, size=TEXT_SMALL, color=ft.Colors.GREY_700))
+    weights = [ft.Text(f"Poids total des ingrédients : {fmt(total)} g", size=TEXT_SMALL, color=ft.Colors.GREY_700)]
     if food.get("final_weight"):
         weights.append(
-            ft.Text(f"Poids final du plat : {fmt(food['final_weight'])} g", size=12, color=ft.Colors.GREY_700)
+            ft.Text(f"Poids final du plat : {fmt(food['final_weight'])} g", size=TEXT_SMALL, color=ft.Colors.GREY_700)
         )
     return [section_title("Recette"), ft.Column(rows, spacing=6), *weights]
 
@@ -180,7 +180,7 @@ def show_food_detail(ctx: AppContext, name: str, back: Callable[[], None] | None
                 ft.IconButton(ft.Icons.ARROW_BACK, tooltip="Retour", on_click=lambda e: back()),
                 ft.Text(
                     food["name"],
-                    size=24,
+                    size=TEXT_PAGE_TITLE,
                     weight=ft.FontWeight.BOLD,
                     color=COLOR_CUSTOM if custom is not None else None,
                     expand=True,
@@ -189,7 +189,7 @@ def show_food_detail(ctx: AppContext, name: str, back: Callable[[], None] | None
             vertical_alignment=ft.CrossAxisAlignment.START,
         ),
         ft.Text(origin_text(food, custom), color=ft.Colors.GREY_700),
-        ft.Text(usage_text(ctx.food_usage(food["name"])), size=12, color=ft.Colors.GREY_700),
+        ft.Text(usage_text(ctx.food_usage(food["name"])), size=TEXT_SMALL, color=ft.Colors.GREY_700),
         ft.Row(actions, spacing=10, wrap=True, run_spacing=8),
         ft.Divider(height=16),
     ]

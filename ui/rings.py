@@ -1,14 +1,16 @@
 """Cercles de complétion de l'onglet Accueil.
 
-- nutrient_ring / rings_grid : un petit cercle par nutriment suivi. Peu de nutriments : une grille
-  centrée qui passe à la ligne selon la largeur de l'écran. Beaucoup (plus que RINGS_PER_ROW x
-  ring_rows_max) : une bande de ring_rows_max lignes qui défile horizontalement, pour que les
+- nutrient_ring / rings_grid : un petit cercle par nutriment suivi, avec dedans son nom court
+  (« Fe », « B12 » : `short` dans config.toml) et la quantité du jour (ring_center), et dessous la
+  part du repère (« 91% »). Peu de
+  nutriments : une grille centrée qui passe à la ligne selon la largeur de l'écran. Beaucoup (plus
+  que RINGS_PER_ROW x rows_max) : une bande de rows_max lignes qui défile horizontalement, pour que les
   cercles ne repoussent pas le repas du jour hors de l'écran. Toucher un cercle appelle
   `on_click(nutriment)` : l'accueil ouvre alors le détail (ui/nutrient_detail.py).
 - segmented_ring : un grand cercle dont la barre de progression est découpée en segments de
   couleur (un par aliment), utilisé par ce détail.
 
-Réglages : config.toml, [display] (tailles, couleurs).
+Réglages : tailles dans config/tailles.toml, section [rings] ; couleurs dans config.toml, [display].
 """
 
 from __future__ import annotations
@@ -19,17 +21,30 @@ from typing import Callable
 import flet as ft
 import flet.canvas as cv
 
-from nutrition import STATUS_DONE, STATUS_INFO, STATUS_OVER, intake_ratio, intake_status
+from nutrition import GOAL_MAX, STATUS_DONE, STATUS_OVER, intake_ratio, intake_status
 
-from .style import RING_ROWS_MAX, RING_SIZE, RING_SIZE_MAX, RING_STROKE, status_color
-from .widgets import fmt, reference_label
+from .style import ICONS, SIZES, TEXT_SMALL, status_color
+from .widgets import fmt
 
-GRID_SPACING = 8  # espace entre deux cercles, horizontalement et verticalement
-STRIP_ROW_SPACING = 4  # espace entre les lignes de la bande qui défile (plus serrée que la grille)
+# Tailles : config/tailles.toml, section [rings] (voir les commentaires du fichier).
+_RINGS = SIZES["rings"]
+RING_SIZE = _RINGS["size"]  # beaucoup de nutriments suivis
+RING_SIZE_MAX = _RINGS["size_max"]  # un seul nutriment suivi
+RING_STROKE = _RINGS["stroke_width"]
+RING_ROWS_MAX = _RINGS["rows_max"]  # au-delà, bande qui défile horizontalement
+NAME_SIZE = _RINGS["name_size"]  # nom court, dans un cercle de RING_SIZE px ; en proportion au-delà
+DETAIL_SIZE = _RINGS["detail_size"]  # « 366/300 mg », dans le cercle (idem)
+PERCENT_SIZE = _RINGS["percent_size"]  # « 91% », sous le cercle
+MIN_TEXT_SIZE = _RINGS["text_min"]  # un texte trop long n'est pas réduit en dessous
+GRID_SPACING = _RINGS["spacing"]  # espace entre deux cercles, horizontalement et verticalement
+STRIP_ROW_SPACING = _RINGS["strip_row_spacing"]  # entre les lignes de la bande qui défile
+MIN_RING_WIDTH = _RINGS["cell_min_width"]  # largeur minimale d'une case
+
+# Mécanique (pas des réglages d'apparence) :
 RINGS_PER_ROW = 3  # cercles par ligne sur un téléphone : sert à choisir entre grille et bande
-MIN_RING_WIDTH = 120  # largeur minimale d'une case : « Vitamine B12 » tient sur une ligne, et 3 cases par ligne
-LABEL_SIZE = 16  # nom du nutriment sous le cercle
-AMOUNT_SIZE = 13  # quantité du jour / apport recommandé
+CENTER_WIDTH = 0.92  # largeur utilisable dans le cercle, en fraction du diamètre intérieur
+CHAR_WIDTH = 0.55  # largeur moyenne d'un caractère, en fraction de la taille de police (estimation)
+NARROW_SPACE = "\u202f"  # espace fine insécable, entre un nombre et son unité : « 300 mg » plus court
 TRACK_COLOR = ft.Colors.GREY_200  # fond (« rail ») des cercles
 SEGMENT_GAP = 2  # espace (px) entre deux segments du grand cercle, pour bien les distinguer
 
@@ -49,27 +64,60 @@ def stroke_for(size: int) -> int:
     return max(RING_STROKE, round(RING_STROKE * size / RING_SIZE))
 
 
-def ring_center(status: str, ratio: float | None, amount: float, size: int, color: str) -> ft.Control:
-    """Contenu du centre d'un cercle : une coche si l'apport à atteindre l'est ; le pourcentage du
-    repère sinon (en rouge si un maximum est dépassé) ; la quantité seule quand un pourcentage n'a
-    pas de sens (nutriment sans repère, ou maximum nul)."""
-    if status == STATUS_DONE:
-        return ft.Icon(ft.Icons.CHECK, color=color, size=max(28, size // 4))
-    text = fmt(amount) if ratio is None else f"{ratio * 100:.0f}%"
-    return ft.Text(
-        text,
-        weight=ft.FontWeight.BOLD,
-        size=max(16, size // 6),
-        color=color if status == STATUS_OVER else None,
+def fit_size(text: str, width: float, size: float) -> int:
+    """Taille de police pour que `text` tienne sur `width` px, sans dépasser `size` (une espace
+    fine compte pour un demi-caractère)."""
+    chars = max(len(text) - text.count(NARROW_SPACE) / 2, 1)
+    return max(MIN_TEXT_SIZE, round(min(size, width / (chars * CHAR_WIDTH))))
+
+
+def quantity_text(amount: float, unit: str) -> str:
+    """« 17.8 g » (espace fine : plus court)."""
+    return f"{fmt(amount)}{NARROW_SPACE}{unit}"
+
+
+def center_lines(
+    nutrient: dict, ratio: float | None, amount: float, reference: float | None
+) -> list[tuple[str, float]]:
+    """Les deux lignes écrites dans le cercle, avec leur taille de police (pour un cercle de
+    RING_SIZE px) : le nom court (« Fe ») puis la quantité du jour et le repère (« 366/300 mg »,
+    « 1.7/5 g max » pour un maximum, « sans repère » s'il n'y en a pas : la quantité est alors
+    sous le cercle, à la place du pourcentage)."""
+    if ratio is None:
+        detail = "sans repère"
+    else:
+        suffix = f"{NARROW_SPACE}max" if nutrient["goal"] == GOAL_MAX else ""
+        detail = f"{fmt(amount)}/{quantity_text(reference, nutrient['unit'])}{suffix}"
+    return [(nutrient["short"], NAME_SIZE), (detail, DETAIL_SIZE)]
+
+
+def headline(nutrient: dict, ratio: float | None, amount: float) -> str:
+    """Le chiffre sous le cercle : la part du repère (« 91% »), ou la quantité du jour pour un
+    nutriment sans repère (« 17.8 g »)."""
+    return quantity_text(amount, nutrient["unit"]) if ratio is None else f"{ratio * 100:.0f}%"
+
+
+def ring_center(lines: list[tuple[str, float]], size: int, inner: float) -> ft.Control:
+    """Contenu d'un cercle de `size` px (`inner` = son diamètre intérieur) : la première ligne en
+    gras, la suivante en gris. Les tailles de `lines` valent pour un cercle de
+    RING_SIZE px : elles grandissent en proportion, et rapetissent si le texte ne tient pas."""
+    width = inner * CENTER_WIDTH
+    scale = size / RING_SIZE
+    return ft.Column(
+        [
+            ft.Text(
+                text,
+                size=fit_size(text, width, base * scale),
+                weight=ft.FontWeight.BOLD if i == 0 else None,
+                color=None if i == 0 else ft.Colors.GREY_700,
+                no_wrap=True,
+            )
+            for i, (text, base) in enumerate(lines)
+        ],
+        spacing=0,
+        tight=True,
+        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
     )
-
-
-def ring_caption(nutrient: dict, status: str, amount: float, reference: float | None) -> str:
-    """Ligne sous le nom : « 1.5 / 15 mg », « 3 / 5 g max », ou « g · sans repère » (la quantité
-    est alors déjà au centre du cercle)."""
-    if status == STATUS_INFO:
-        return f"{nutrient['unit']} · sans repère"
-    return f"{fmt(amount)} / {reference_label(nutrient, reference)}"
 
 
 def nutrient_ring(
@@ -80,14 +128,17 @@ def nutrient_ring(
     on_click: Callable[[dict], None] | None = None,
 ) -> ft.Control:
     """Un cercle de la grille, selon le repère du nutriment (nutrition.intake_status) :
-    - apport à atteindre : la progression, orange puis verte avec une coche une fois atteint ;
+    - apport à atteindre : la progression, orange puis verte une fois atteint (pourcentage en vert) ;
     - maximum à ne pas dépasser : la part du maximum déjà consommée, puis tout rouge au-delà ;
-    - sans repère : un cercle vide avec la quantité du jour au centre."""
+    - sans repère : un cercle vide, et la quantité du jour dessous.
+    Dans le cercle : le nom court et la quantité / le repère (center_lines) ; dessous : headline."""
     status = intake_status(nutrient, amount, reference)
     ratio = intake_ratio(amount, reference)
     color = status_color(status)
     filled = 1.0 if status == STATUS_OVER else min(ratio or 0.0, 1.0)
     stroke = stroke_for(size)
+    headline_color = color if status in (STATUS_DONE, STATUS_OVER) else None  # atteint / dépassé
+    center = ring_center(center_lines(nutrient, ratio, amount, reference), size, size - 2 * stroke)
     ring = ft.Stack(
         [
             ft.ProgressRing(
@@ -98,9 +149,7 @@ def nutrient_ring(
                 color=color,
                 bgcolor=TRACK_COLOR,
             ),
-            ft.Container(
-                ring_center(status, ratio, amount, size, color), width=size, height=size, alignment=ft.Alignment.CENTER
-            ),
+            ft.Container(center, width=size, height=size, alignment=ft.Alignment.CENTER),
         ],
         width=size,
         height=size,
@@ -110,8 +159,13 @@ def nutrient_ring(
             [
                 ring,
                 ft.Container(height=stroke // 2),  # le trait déborde aussi sous le cercle
-                ft.Text(nutrient["label"], weight=ft.FontWeight.W_600, size=LABEL_SIZE),
-                ft.Text(ring_caption(nutrient, status, amount, reference), size=AMOUNT_SIZE, color=ft.Colors.GREY_700),
+                ft.Text(
+                    headline(nutrient, ratio, amount),
+                    weight=ft.FontWeight.BOLD,
+                    size=PERCENT_SIZE,
+                    color=headline_color,
+                    no_wrap=True,
+                ),
             ],
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             spacing=3,
@@ -123,7 +177,7 @@ def nutrient_ring(
         border_radius=12,
         ink=on_click is not None,
         on_click=(lambda e: on_click(nutrient)) if on_click else None,
-        tooltip="Voir le détail" if on_click else None,
+        tooltip=f"{nutrient['label']} : voir le détail" if on_click else nutrient["label"],  # nom complet
     )
 
 
@@ -169,8 +223,8 @@ def rings_strip(rings: list[ft.Control], rows: int) -> ft.Control:
             ),
             ft.Row(
                 [
-                    ft.Text("Fais glisser pour voir tous les nutriments", size=12, color=ft.Colors.GREY_600),
-                    ft.Icon(ft.Icons.SWIPE_LEFT_OUTLINED, size=16, color=ft.Colors.GREY_600),
+                    ft.Text("Fais glisser pour voir tous les nutriments", size=TEXT_SMALL, color=ft.Colors.GREY_600),
+                    ft.Icon(ft.Icons.SWIPE_LEFT_OUTLINED, size=ICONS["hint"], color=ft.Colors.GREY_600),
                 ],
                 alignment=ft.MainAxisAlignment.END,
                 spacing=4,

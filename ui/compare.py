@@ -39,17 +39,32 @@ from nutrition import GOAL_MAX, GOAL_MIN, recommended_intakes, selected_nutrient
 from .context import AppContext
 from .food_search import FoodSearch
 from .layout import card, show_screen
-from .style import CHART_COLORS, COMPARE_MAX_FOODS, COMPARE_SCALE_MAX, COMPARE_SUGGESTIONS
+from .style import (
+    CHART_COLORS,
+    COMPARE_MAX_FOODS,
+    COMPARE_SCALE_MAX,
+    COMPARE_SUGGESTIONS,
+    ICONS,
+    SIZES,
+    TEXT_EMPHASIS,
+    TEXT_HEADING,
+    TEXT_SMALL,
+    TEXT_SUBTITLE,
+    TEXT_TINY,
+)
 from .widgets import fmt
 
-BAR_HEIGHT = 12
-BAR_RADIUS = 4  # bout arrondi de la barre (côté valeur) ; la base reste droite
+# Tailles : config/tailles.toml, section [compare].
+_COMPARE = SIZES["compare"]
+NUTRIENT_SIZE = _COMPARE["nutrient_size"]  # nom du nutriment en tête de carte
+BAR_HEIGHT = _COMPARE["bar_height"]
+BAR_RADIUS = _COMPARE["bar_radius"]  # bout arrondi de la barre (côté valeur) ; la base reste droite
+BADGE_SIZE = _COMPARE["badge_size"]
+VALUE_WIDTH = _COMPARE["value_width"]  # colonne « 3.3 mg · 22 % » à droite des barres
+ROW_SPACING = _COMPARE["row_spacing"]
+CHIP_NAME_MAX = _COMPARE["chip_name_max"]  # caractères affichés dans un raccourci « souvent noté »
 BAR_UNITS = 1000  # précision de la longueur d'une barre (1/1000 de la largeur)
 BAR_MIN_UNITS = 8  # un apport non nul reste visible, même très petit
-BADGE_SIZE = 18
-VALUE_WIDTH = 116  # colonne « 3.3 mg · 22 % » à droite des barres
-ROW_SPACING = 8
-CHIP_NAME_MAX = 30  # caractères affichés dans un raccourci « souvent noté »
 MUTED = ft.Colors.GREY_700
 REFERENCE_LINE_COLOR = ft.Colors.GREY_600
 
@@ -64,7 +79,7 @@ def badge(slot: int) -> ft.Control:
     """Pastille de l'aliment : sa couleur et sa lettre."""
     color = CHART_COLORS[slot]
     return ft.Container(
-        ft.Text(slot_letter(slot), size=11, weight=ft.FontWeight.BOLD, color=ink_on(color)),
+        ft.Text(slot_letter(slot), size=TEXT_TINY, weight=ft.FontWeight.BOLD, color=ink_on(color)),
         width=BADGE_SIZE,
         height=BADGE_SIZE,
         border_radius=5,
@@ -107,7 +122,12 @@ def bar(ratio: float, scale: float, color: str) -> ft.Control:
     if not overflow:
         return track
     return ft.Row(
-        [track, ft.Icon(ft.Icons.KEYBOARD_DOUBLE_ARROW_RIGHT, size=14, color=color, tooltip="Dépasse l'échelle")],
+        [
+            track,
+            ft.Icon(
+                ft.Icons.KEYBOARD_DOUBLE_ARROW_RIGHT, size=ICONS["inline"], color=color, tooltip="Dépasse l'échelle"
+            ),
+        ],
         spacing=0,
         expand=True,
     )
@@ -116,13 +136,13 @@ def bar(ratio: float, scale: float, color: str) -> ft.Control:
 def value_text(share: dict, unit: str, best: bool) -> ft.Control:
     """« 3.3 mg · 22 % » (ou « 3.3 g » sans repère) ; en gras pour l'aliment qui en apporte le plus."""
     if share["amount"] <= 0:
-        return ft.Text("–", size=12, color=ft.Colors.GREY_500, width=VALUE_WIDTH, text_align=ft.TextAlign.RIGHT)
+        return ft.Text("–", size=TEXT_SMALL, color=ft.Colors.GREY_500, width=VALUE_WIDTH, text_align=ft.TextAlign.RIGHT)
     text = f"{fmt(share['amount'])} {unit}"
     if share["ratio"] is not None:
         text += f" · {share['ratio'] * 100:.0f} %"
     return ft.Text(
         text,
-        size=12,
+        size=TEXT_SMALL,
         weight=ft.FontWeight.BOLD if best else None,
         color=None if best else MUTED,
         width=VALUE_WIDTH,
@@ -179,8 +199,8 @@ def nutrient_card(
     best = best_slots(shares, key) if nutrient["goal"] == GOAL_MIN else set()
     header = ft.Row(
         [
-            ft.Text(nutrient["label"], size=15, weight=ft.FontWeight.W_600, expand=True),
-            ft.Text(reference_caption(nutrient, recommended), size=12, color=MUTED),
+            ft.Text(nutrient["label"], size=NUTRIENT_SIZE, weight=ft.FontWeight.W_600, expand=True),
+            ft.Text(reference_caption(nutrient, recommended), size=TEXT_SMALL, color=MUTED),
         ],
         vertical_alignment=ft.CrossAxisAlignment.END,
     )
@@ -195,7 +215,9 @@ def nutrient_card(
     if all(shares[s["slot"]][key]["amount"] <= 0 for s in selection):
         # Rien à comparer : une ligne suffit, plutôt qu'une pile de barres vides.
         none = "Cet aliment n'en apporte pas." if len(selection) == 1 else "Aucun de ces aliments n'en apporte."
-        return card(ft.Column([header, ft.Text(none, size=12, color=ft.Colors.GREY_500)], spacing=6), padding=14)
+        return card(
+            ft.Column([header, ft.Text(none, size=TEXT_SMALL, color=ft.Colors.GREY_500)], spacing=6), padding=14
+        )
     rows = ft.Column(
         [
             ft.Row(
@@ -266,15 +288,17 @@ def show_compare(ctx: AppContext, back: Callable[[], None] | None = None) -> Non
                     badge(item["slot"]),
                     ft.Column(
                         [
-                            ft.Text(item["name"], size=14, weight=ft.FontWeight.W_600),
-                            ft.Text(quantity_label(grams, portion, ctx.compare_per_portion), size=12, color=MUTED),
+                            ft.Text(item["name"], size=TEXT_EMPHASIS, weight=ft.FontWeight.W_600),
+                            ft.Text(
+                                quantity_label(grams, portion, ctx.compare_per_portion), size=TEXT_SMALL, color=MUTED
+                            ),
                         ],
                         spacing=0,
                         expand=True,
                     ),
                     ft.IconButton(
                         ft.Icons.CLOSE,
-                        icon_size=18,
+                        icon_size=ICONS["small"],
                         tooltip="Retirer de la comparaison",
                         on_click=lambda e: unpick(item["name"]),
                     ),
@@ -295,16 +319,25 @@ def show_compare(ctx: AppContext, back: Callable[[], None] | None = None) -> Non
         names = [n for n in frequent if not is_selected(selection, n)][:COMPARE_SUGGESTIONS]
         if not names:
             return []
-        chips = [ft.Chip(label=ft.Text(short(n), size=12), on_click=lambda e, n=n: pick(n), tooltip=n) for n in names]
-        return [ft.Text("Souvent notés", size=12, color=MUTED), ft.Row(chips, scroll=ft.ScrollMode.HIDDEN, spacing=6)]
+        chips = [
+            ft.Chip(label=ft.Text(short(n), size=TEXT_SMALL), on_click=lambda e, n=n: pick(n), tooltip=n) for n in names
+        ]
+        return [
+            ft.Text("Souvent notés", size=TEXT_SMALL, color=MUTED),
+            ft.Row(chips, scroll=ft.ScrollMode.HIDDEN, spacing=6),
+        ]
 
     def empty_state() -> list[ft.Control]:
         return [
             ft.Container(
                 ft.Column(
                     [
-                        ft.Icon(ft.Icons.BAR_CHART, size=48, color=ft.Colors.GREY_500),
-                        ft.Text("Cherche un aliment pour voir ce qu'il apporte.", size=16, weight=ft.FontWeight.W_600),
+                        ft.Icon(ft.Icons.BAR_CHART, size=ICONS["empty_state"], color=ft.Colors.GREY_500),
+                        ft.Text(
+                            "Cherche un aliment pour voir ce qu'il apporte.",
+                            size=TEXT_SUBTITLE,
+                            weight=ft.FontWeight.W_600,
+                        ),
                         ft.Text(
                             f"Ajoutes-en jusqu'à {COMPARE_MAX_FOODS} pour les comparer, nutriment par nutriment.",
                             color=MUTED,
@@ -333,9 +366,9 @@ def show_compare(ctx: AppContext, back: Callable[[], None] | None = None) -> Non
             caption += " Un chevron » signale un apport qui dépasse l'échelle."
         if any(r is None for r in ratios):
             caption += " Sans repère, les barres d'une carte se comparent seulement entre elles."
-        controls: list[ft.Control] = [ft.Text(caption, size=12, color=MUTED)]
+        controls: list[ft.Control] = [ft.Text(caption, size=TEXT_SMALL, color=MUTED)]
         for group in dict.fromkeys(n["group"] for n in shown):
-            controls.append(ft.Text(group, size=18, weight=ft.FontWeight.W_600))
+            controls.append(ft.Text(group, size=TEXT_HEADING, weight=ft.FontWeight.W_600))
             controls += [
                 nutrient_card(n, recommended[n["key"]], selection, shares, scale) for n in shown if n["group"] == group
             ]

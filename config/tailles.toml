@@ -1,0 +1,117 @@
+# ============================================================================
+#  Nutri-Suivi — TOUTES LES TAILLES DE L'INTERFACE
+#
+#  Textes, cercles, listes, marges... en pixels (« pixels logiques » de Flet : la même valeur
+#  donne la même taille apparente sur un téléphone et sur un ordinateur).
+#  Change une valeur, enregistre, relance l'app : c'est tout. Une valeur invalide (négative,
+#  texte, clé mal orthographiée) est signalée au démarrage avec l'endroit exact du problème.
+#  Une clé absente garde sa valeur par défaut (voir SIZE_DEFAULTS dans config.py).
+#
+#  Règle du projet : une TAILLE -> ici ; une couleur, une durée, un comportement -> config.toml.
+# ============================================================================
+
+[text]
+# Tailles de texte communes, partagées par tous les écrans : changer « small » change toutes les
+# petites lignes d'aide de l'app d'un coup. Les textes propres à un élément (cercles, liste des
+# aliments...) ont leur réglage dans la section de cet élément, plus bas.
+tiny = 11            # en-têtes de colonnes, moyennes de l'onglet Semaine
+small = 12           # lignes d'aide, sous-titres, légendes
+body = 13            # lignes du détail d'un cercle, noms des nutriments de l'onglet Semaine
+emphasis = 14        # textes d'introduction, aliments de l'écran Comparer
+subtitle = 16        # noms des groupes de nutriments, phrases mises en avant
+heading = 18         # titres de section dans une page (« Repas du jour », « Tes repères »...)
+large = 20           # titre de la fenêtre « Classer par », âge et sexe sur le profil
+window_title = 22    # titre d'une fenêtre (« Modifier l'entrée », détail d'un cercle...)
+page_title = 24      # titre d'un sous-écran (fiche d'un aliment, création d'un aliment)
+screen_title = 26    # titre d'un onglet (« Aujourd'hui », « Aliments »...)
+
+[icons]
+small = 18           # petites icônes dans une ligne (coche de l'onglet Semaine, lien externe...)
+inline = 14          # icône collée à un texte (chevron « dépasse l'échelle » de Comparer)
+hint = 16            # icône de l'aide « Fais glisser pour voir tous les nutriments »
+empty_state = 48     # grande icône d'un écran encore vide (Comparer)
+profile_avatar = 56  # pastille homme / femme du profil
+welcome_logo = 64    # logo de l'écran de bienvenue
+splash_logo = 72     # logo de la page de démarrage
+splash_title = 28    # nom de l'app sur la page de démarrage
+
+[rings]
+# Cercles de complétion de l'accueil (ui/rings.py).
+# Diamètre : `size` quand beaucoup de nutriments sont suivis, jusqu'à `size_max` quand il n'y en
+# a qu'un seul. L'épaisseur du trait grandit avec le cercle (jamais sous `stroke_width`).
+size = 72
+size_max = 200
+stroke_width = 9
+# Lignes de cercles au maximum : au-delà, les cercles restent sur `rows_max` lignes et on fait
+# glisser la bande vers la gauche pour voir les autres (le repas du jour reste ainsi visible).
+rows_max = 2
+# Texte DANS le cercle, pour un cercle de `size` px (plus grand en proportion dans un cercle plus
+# grand). Un texte trop long pour le cercle est réduit automatiquement, jusqu'à `text_min` : si
+# augmenter une valeur ne change rien, c'est que le texte n'a plus la place (raccourcis alors le
+# nom court, `short` du nutriment dans config.toml).
+name_size = 22       # nom court du nutriment (« Fe », « B12 »)
+detail_size = 7      # « 366/300 mg » (ou « sans repère »)
+text_min = 7
+spacing = 8          # espace entre deux cercles
+strip_row_spacing = 4  # espace entre les lignes de la bande qui défile
+percent_size = 18    # « 91% » sous le cercle (ou la quantité, pour un nutriment sans repère)
+cell_min_width = 90  # largeur minimale d'une case (sinon : le cercle et sa marge)
+
+[nutrient_detail]
+# Fenêtre ouverte en touchant un cercle (ou une case de l'onglet Semaine).
+ring_size = 200      # diamètre du grand cercle
+percent_size = 34    # « 91% » au centre
+check_size = 40      # coche au centre, une fois l'apport atteint
+
+[foods_list]
+# Onglet Aliments : une ligne serrée par aliment (ui/foods.py).
+row_height = 30
+name_size = 13       # nom de l'aliment
+amount_size = 13     # quantité du nutriment
+percent_size = 12    # part du repère, portion
+header_size = 11     # en-têtes des colonnes
+dot_size = 8         # pastille de couleur au début de la ligne
+compare_icon = 18    # case « comparer » au bout de la ligne
+portion_width = 42   # largeur des colonnes (le nom prend toute la place restante)
+amount_width = 60
+percent_width = 48
+cell_spacing = 6
+
+[lists]
+# Listes des onglets Recettes et Aliments (ui/browse.py).
+bar_height = 6       # barre de progression sous une recette
+value_size = 13      # valeur à droite d'une recette (« 4.2 mg »)
+compare_button = 40  # case « comparer » au bout d'une recette
+fab_clearance = 72   # marge sous une liste, pour que le bouton flottant « Comparer » n'en cache pas la fin
+
+[week]
+# Onglet Semaine (ui/week.py).
+label_width = 100    # colonne des noms de nutriments ; les 7 colonnes de jours se partagent le reste
+header_height = 40   # ligne des jours
+row_height = 38      # une ligne de nutriment (nom + moyenne)
+cell_height = 34
+cell_spacing = 4
+summary_height = 24  # « 4 jours notés sur 7 »
+legend_cell_width = 30  # case d'exemple dans la légende des couleurs
+
+[compare]
+# Écran Comparer (ui/compare.py).
+nutrient_size = 15   # nom du nutriment en tête de chaque carte
+bar_height = 12
+bar_radius = 4       # bout arrondi des barres
+badge_size = 18      # pastille A, B, C... de chaque aliment
+value_width = 116    # colonne « 3.3 mg · 22 % » à droite des barres
+row_spacing = 8
+chip_name_max = 30   # caractères affichés dans un raccourci « souvent noté » (nombre entier)
+
+[food_detail]
+value_width = 90     # fiche d'un aliment : largeur d'une colonne de valeurs (« 1284 mg »)
+
+[screen]
+# Marges des écrans et fenêtres (ui/layout.py).
+padding_sides = 16   # à gauche et à droite d'un écran
+padding_top = 8
+padding_bottom = 24
+centered_padding = 30  # écrans centrés (démarrage, bienvenue)
+popup_width = 340    # fenêtre au centre de l'écran (tient sur un petit téléphone de 360 px)
+popup_blur = 8       # intensité du flou derrière une fenêtre

@@ -16,12 +16,19 @@ import flet as ft
 
 from .context import AppContext
 from .navigation import navigation_bar
-from .style import CARD_SHADOW
+from .style import CARD_SHADOW, SIZES, TEXT_SCREEN_TITLE
 
-PADDING = ft.Padding.only(left=16, right=16, top=8, bottom=24)  # marges d'un écran normal
-CENTERED_PADDING = 30  # marges d'un écran centré (démarrage, bienvenue)
-POPUP_BLUR = 8  # intensité du flou derrière une fenêtre show_popup
-POPUP_WIDTH = 340  # tient sur un petit téléphone (360 px) avec les marges
+# Marges et fenêtres : config/tailles.toml, section [screen].
+_SCREEN = SIZES["screen"]
+PADDING = ft.Padding.only(  # marges d'un écran normal
+    left=_SCREEN["padding_sides"],
+    right=_SCREEN["padding_sides"],
+    top=_SCREEN["padding_top"],
+    bottom=_SCREEN["padding_bottom"],
+)
+CENTERED_PADDING = _SCREEN["centered_padding"]  # marges d'un écran centré (démarrage, bienvenue)
+POPUP_BLUR = _SCREEN["popup_blur"]  # intensité du flou derrière une fenêtre show_popup
+POPUP_WIDTH = _SCREEN["popup_width"]  # fenêtre au centre de l'écran
 POPUP_ANIMATION_MS = 250
 POPUP_TOP_START_SCALE = 0.96  # une carte collée en haut grandit à peine : elle « se pose »
 POPUP_GROW_DELAY = 0.03  # s, laisse la carte s'afficher petite avant de l'agrandir
@@ -70,7 +77,7 @@ def screen_title(
     """En-tête des écrans à onglet : grand titre, sous-titre gris facultatif, et un bouton
     facultatif aligné à droite (ex. accès au profil). `subtitle` peut être un ft.Text que l'écran
     modifie ensuite lui-même (ex. la semaine affichée)."""
-    texts: list[ft.Control] = [ft.Text(title, size=26, weight=ft.FontWeight.BOLD)]
+    texts: list[ft.Control] = [ft.Text(title, size=TEXT_SCREEN_TITLE, weight=ft.FontWeight.BOLD)]
     if isinstance(subtitle, ft.Control):
         texts.append(subtitle)
     elif subtitle:

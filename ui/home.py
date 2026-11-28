@@ -24,7 +24,7 @@ from .food_search import FoodSearch
 from .layout import screen_title, show_popup, show_screen
 from .nutrient_detail import show_nutrient_detail
 from .rings import rings_grid
-from .style import HISTORY_YEARS
+from .style import HISTORY_YEARS, TEXT_HEADING, TEXT_SMALL, TEXT_WINDOW_TITLE
 from .widgets import QuantityInput, fmt, make_grams_input, validate, validate_with_quantity
 
 
@@ -131,7 +131,7 @@ def show_main(ctx: AppContext, day: datetime.date | None = None) -> None:
             detail = "Aucune donnée pour les nutriments choisis"
         return ft.ListTile(
             title=ft.Text(f"{e['food']} — {fmt(e['grams'])} g"),
-            subtitle=ft.Text(detail, size=12, color=ft.Colors.GREEN_800 if top else ft.Colors.GREY_600),
+            subtitle=ft.Text(detail, size=TEXT_SMALL, color=ft.Colors.GREEN_800 if top else ft.Colors.GREY_600),
             trailing=ft.Row(
                 [
                     ft.IconButton(ft.Icons.EDIT_OUTLINED, tooltip="Modifier", on_click=lambda ev, i=i: open_edit(i)),
@@ -195,7 +195,7 @@ def show_main(ctx: AppContext, day: datetime.date | None = None) -> None:
             ctx,
             ft.Column(
                 [
-                    ft.Text("Modifier l'entrée", size=22, weight=ft.FontWeight.BOLD),
+                    ft.Text("Modifier l'entrée", size=TEXT_WINDOW_TITLE, weight=ft.FontWeight.BOLD),
                     edit_food.field,
                     edit_grams,
                     ft.Row(
@@ -238,7 +238,7 @@ def show_main(ctx: AppContext, day: datetime.date | None = None) -> None:
                     ],
                 ),
                 ft.Divider(height=24),
-                ft.Text(meals_title(day, today), size=18, weight=ft.FontWeight.W_600),
+                ft.Text(meals_title(day, today), size=TEXT_HEADING, weight=ft.FontWeight.W_600),
                 entries_col,
             ],
             spacing=8,

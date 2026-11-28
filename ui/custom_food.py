@@ -24,7 +24,7 @@ from nutrition import GRAMS_UNIT, NUTRIENTS, normalize, parse_grams, parse_nutri
 from .context import AppContext
 from .food_search import FoodSearch
 from .layout import show_screen
-from .style import COLOR_CUSTOM
+from .style import COLOR_CUSTOM, TEXT_EMPHASIS, TEXT_PAGE_TITLE, TEXT_SMALL
 from .widgets import fmt, make_grams_input, validate
 
 KIND_MANUAL, KIND_RECIPE = "manual", "recipe"
@@ -67,7 +67,7 @@ def intro_text(existing: dict | None, usage: dict, kind: str | None = None) -> f
                     "l'onglet Recettes (« Mes aliments », « Mes recettes »)."
                 ),
             ],
-            size=14,
+            size=TEXT_EMPHASIS,
         )
     used = []
     meals = usage["meals"]
@@ -78,7 +78,7 @@ def intro_text(existing: dict | None, usage: dict, kind: str | None = None) -> f
     if usage["recipes"]:
         used.append("aux recettes qui l'utilisent (" + ", ".join(usage["recipes"]) + ")")
     applies = " Les modifications s'appliqueront aussi " + " et ".join(used) + "." if used else ""
-    return ft.Text("Corrige le nom, les nutriments ou la recette, puis enregistre." + applies, size=14)
+    return ft.Text("Corrige le nom, les nutriments ou la recette, puis enregistre." + applies, size=TEXT_EMPHASIS)
 
 
 def screen_name(editing: bool, is_recipe: bool, kind: str | None) -> str:
@@ -194,7 +194,7 @@ def show_custom_food(
     ing_food = FoodSearch(ctx, focus_grams, label="Ingrédient", expand=True)
     ingredients_col = ft.Column(spacing=0)
     total_text = ft.Text("Aucun ingrédient pour l'instant.", color=ft.Colors.GREY_700)
-    recipe_error = ft.Text("", color=ft.Colors.RED_700, size=12, visible=False)
+    recipe_error = ft.Text("", color=ft.Colors.RED_700, size=TEXT_SMALL, visible=False)
     final_weight = ft.TextField(
         label="Poids final du plat (g), facultatif",
         value=field_value(saved.get("final_weight")),
@@ -250,7 +250,7 @@ def show_custom_food(
             final_weight,
             ft.Text(
                 "Vide = somme des ingrédients. À remplir si le plat perd ou gagne de l'eau à la cuisson.",
-                size=12,
+                size=TEXT_SMALL,
                 color=ft.Colors.GREY_700,
             ),
         ],
@@ -386,7 +386,7 @@ def show_custom_food(
                         ft.IconButton(ft.Icons.ARROW_BACK, tooltip="Retour", on_click=lambda e: back()),
                         ft.Text(
                             screen_name(editing, is_recipe, kind),
-                            size=24,
+                            size=TEXT_PAGE_TITLE,
                             weight=ft.FontWeight.BOLD,
                         ),
                     ]
@@ -398,7 +398,7 @@ def show_custom_food(
                 ft.Text(
                     "Facultatif : une unité pratique pour la saisie ensuite (ex. « 1 fruit » plutôt qu'en "
                     "grammes). D'autres unités pourront être ajoutées plus tard, depuis l'accueil.",
-                    size=12,
+                    size=TEXT_SMALL,
                     color=ft.Colors.GREY_700,
                 ),
                 mode,

@@ -1,14 +1,31 @@
-"""Réglages de l'interface, lus depuis config/config.toml (sections [display] et [app]).
+"""Réglages de l'interface, lus depuis config/ : config.toml (couleurs, durées, limites) et
+tailles.toml (toutes les tailles : textes, cercles, listes, marges).
 
-Regroupés ici pour que tous les écrans utilisent les mêmes valeurs. Règle du projet : tout ce
-qu'on peut vouloir régler sans toucher au code (couleurs, tailles, durées, seuils, limites) est
-dans config.toml, validé au démarrage par config.py, et les écrans le lisent ici. Seules les
-cotes de mise en page propres à un écran (hauteur d'une ligne, marge...) restent dans son fichier.
+Règle du projet : tout ce qu'on peut vouloir régler sans toucher au code est dans config/,
+validé au démarrage par config.py, et les écrans le lisent ici (couleurs, textes communs) ou
+dans leur section de SIZES (ex. `SIZES["foods_list"]` dans ui/foods.py). Aucune taille n'est
+écrite en dur dans un écran : pour en changer une, c'est config/tailles.toml.
 """
 
 import flet as ft
 
+from config import load_sizes
 from nutrition import CONFIG, STATUS_DONE, STATUS_INFO, STATUS_OVER, STATUS_TODO, STATUS_WITHIN
+
+SIZES = load_sizes()  # config/tailles.toml : {section: {clé: taille}}
+
+# Tailles de texte communes ([text] de tailles.toml) : à utiliser plutôt qu'un nombre en dur.
+TEXT_TINY = SIZES["text"]["tiny"]  # en-têtes de colonnes
+TEXT_SMALL = SIZES["text"]["small"]  # lignes d'aide, sous-titres
+TEXT_BODY = SIZES["text"]["body"]
+TEXT_EMPHASIS = SIZES["text"]["emphasis"]
+TEXT_SUBTITLE = SIZES["text"]["subtitle"]
+TEXT_HEADING = SIZES["text"]["heading"]  # titre de section
+TEXT_LARGE = SIZES["text"]["large"]
+TEXT_WINDOW_TITLE = SIZES["text"]["window_title"]  # titre d'une fenêtre
+TEXT_PAGE_TITLE = SIZES["text"]["page_title"]  # titre d'un sous-écran
+TEXT_SCREEN_TITLE = SIZES["text"]["screen_title"]  # titre d'un onglet
+ICONS = SIZES["icons"]  # tailles d'icônes ([icons])
 
 COLOR_LOW = CONFIG["display"]["color_low"]  # apport bas (sous LOW_THRESHOLD)
 COLOR_TODO = CONFIG["display"]["color_todo"]  # apport en cours, pas encore atteint
@@ -17,10 +34,6 @@ COLOR_CUSTOM = CONFIG["display"]["color_custom_food"]  # aliments hors base offi
 COLOR_LIMIT = CONFIG["display"]["color_limit"]  # nutriment à limiter, maximum pas dépassé
 COLOR_INFO = CONFIG["display"]["color_info"]  # nutriment sans repère
 LOW_THRESHOLD = CONFIG["display"]["low_threshold"] / 100  # en fraction de l'apport recommandé
-RING_SIZE = CONFIG["display"]["ring_size"]  # beaucoup de nutriments suivis
-RING_SIZE_MAX = CONFIG["display"]["ring_size_max"]  # un seul nutriment suivi
-RING_STROKE = CONFIG["display"]["ring_stroke_width"]
-RING_ROWS_MAX = CONFIG["display"]["ring_rows_max"]  # au-delà, bande qui défile horizontalement
 CHART_COLORS: list[str] = CONFIG["display"]["chart_colors"]  # une par aliment dans le détail d'un cercle
 CHART_COLOR_OTHER = CONFIG["display"]["chart_color_other"]  # regroupement « Autres aliments »
 

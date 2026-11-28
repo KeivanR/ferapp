@@ -5,7 +5,8 @@
   (load_default_units) ;
 - config/ressources.toml : liens utiles et FAQ de l'onglet « Ressources » (load_resources) ;
 - config/recettes.toml : le catalogue de recettes de l'onglet « Recettes » (load_recipe_catalog) ;
-- config/aliments_courants.csv : les aliments listés par l'onglet « Aliments » (load_common_foods).
+- config/aliments_courants.csv : les aliments listés par l'onglet « Aliments » (load_common_foods) ;
+- config/tailles.toml : toutes les tailles de l'interface, textes compris (load_sizes).
 
 On vérifie tout au chargement et on lève une ConfigError qui dit exactement où est le
 problème, plutôt que d'afficher plus tard de faux chiffres.
@@ -26,6 +27,7 @@ DEFAULT_UNITS_PATH = CONFIG_DIR / "unites_par_defaut.csv"
 DEFAULT_RESOURCES_PATH = CONFIG_DIR / "ressources.toml"
 DEFAULT_RECIPES_PATH = CONFIG_DIR / "recettes.toml"
 DEFAULT_COMMON_FOODS_PATH = CONFIG_DIR / "aliments_courants.csv"
+DEFAULT_SIZES_PATH = CONFIG_DIR / "tailles.toml"
 
 # Clés autorisées dans [nutrients.<clé>.reference]
 BAND_KEYS = ("homme", "femme", "femme_regles", "femme_regles_abondantes")  # tranches d'âge [[âge_max, valeur], ...]
@@ -60,10 +62,6 @@ PROFILE_DEFAULTS = {
     "default_groups": [],  # groupes de nutriments suivis par un nouveau profil ([] = tous)
 }
 DISPLAY_DEFAULTS = {
-    "ring_size": 72,  # taille des cercles quand beaucoup de nutriments sont suivis
-    "ring_size_max": 200,  # taille quand un seul nutriment est suivi (voir ui/rings.py)
-    "ring_stroke_width": 9,
-    "ring_rows_max": 2,  # au-delà, les cercles défilent horizontalement (voir ui/rings.py)
     "low_threshold": 50,  # en %, sous ce taux l'apport est affiché comme bas (color_low)
     "color_low": "#E53935",
     "color_todo": "#FB8C00",
@@ -116,6 +114,18 @@ def _whole(value, where: str, minimum: int | None = None) -> int:
     if _number(value, where, minimum) != int(value):
         raise ConfigError(f"{where} : un nombre entier est attendu (reçu {value!r})")
     return int(value)
+
+
+SHORT_NAME_DEFAULT_LENGTH = 3  # nom court par défaut : les premières lettres du label
+
+
+def _short_name(block: dict, where: str) -> str:
+    """Nom court d'un nutriment (« short », écrit dans les cercles de l'accueil) ; par défaut les
+    premières lettres du label (« Calcium » -> « Cal »)."""
+    short = block.get("short", block["label"][:SHORT_NAME_DEFAULT_LENGTH])
+    if not isinstance(short, str) or not short.strip():
+        raise ConfigError(f'{where} : « short » doit être un texte non vide (ex. "Fe")')
+    return short.strip()
 
 
 def _section(raw: dict, name: str, defaults: dict) -> dict:
@@ -224,7 +234,7 @@ def load_config(path: str | Path | None = None) -> dict:
 
     {"app", "profile", "display", "foods_build", "nutrients": [...], "references": {...}, "groups": [...]}
 
-    Un nutriment : {"key", "label", "unit", "group", "col", "ciqual", "goal"} — "goal" vaut
+    Un nutriment : {"key", "label", "short", "unit", "group", "col", "ciqual", "goal"} — "goal" vaut
     GOAL_MIN (apport à atteindre), GOAL_MAX (maximum à ne pas dépasser) ou None (pas de repère ;
     il est alors absent de "references"). Un groupe : {"name", "description", "icon"}, dans
     l'ordre d'apparition des nutriments.
@@ -265,10 +275,6 @@ def load_config(path: str | Path | None = None) -> dict:
     lo_hi = profile["menstruation_age_range"]
     if not (isinstance(lo_hi, list) and len(lo_hi) == 2 and lo_hi[0] <= lo_hi[1]):
         raise ConfigError("[profile] menstruation_age_range : [âge_min, âge_max] attendu")
-    _number(display["ring_size"], "[display] ring_size", minimum=20)
-    _number(display["ring_size_max"], "[display] ring_size_max", minimum=display["ring_size"])
-    _number(display["ring_stroke_width"], "[display] ring_stroke_width", minimum=1)
-    _number(display["ring_rows_max"], "[display] ring_rows_max", minimum=1)
     _number(display["low_threshold"], "[display] low_threshold", minimum=0)
     colors = display["chart_colors"]
     if not isinstance(colors, list) or not colors or not all(isinstance(c, str) and c.startswith("#") for c in colors):
@@ -297,11 +303,12 @@ def load_config(path: str | Path | None = None) -> dict:
     nutrients: list[dict] = []
     references: dict[str, dict] = {}
     seen_columns: dict[str, str] = {}
+    seen_shorts: dict[str, str] = {}
     for key, block in raw_nutrients.items():
         where = f"[nutrients.{key}]"
         if not isinstance(block, dict):
             raise ConfigError(f"{where} doit être une table")
-        allowed = {"label", "unit", "group", "csv_column", "ciqual", "reference", "goal"}
+        allowed = {"label", "short", "unit", "group", "csv_column", "ciqual", "reference", "goal"}
         extra = set(block) - allowed
         if extra:
             raise ConfigError(f"{where} : clés inconnues {sorted(extra)} (autorisées : {sorted(allowed)})")
@@ -316,6 +323,10 @@ def load_config(path: str | Path | None = None) -> dict:
                 f"{seen_columns[block['csv_column']]}"
             )
         seen_columns[block["csv_column"]] = key
+        short = _short_name(block, where)
+        if short in seen_shorts:
+            raise ConfigError(f"{where} : nom court « {short} » déjà pris par {seen_shorts[short]}")
+        seen_shorts[short] = key
 
         goal = _goal(block, where)
         if goal is not None:
@@ -325,6 +336,7 @@ def load_config(path: str | Path | None = None) -> dict:
             {
                 "key": key,
                 "label": block["label"],
+                "short": short,
                 "unit": block["unit"],
                 "group": block["group"],
                 "col": block["csv_column"],
@@ -438,6 +450,124 @@ def load_common_foods(path: str | Path | None = None) -> set[str]:
                 raise ConfigError(f"{where} : alim_code {code} apparaît deux fois")
             codes.add(code)
     return codes
+
+
+# Toutes les tailles de l'interface (config/tailles.toml) : {section: {clé: valeur par défaut}}.
+# Le fichier livré reprend ces valeurs, commentées ; une clé absente du fichier garde la sienne ici.
+SIZE_DEFAULTS: dict[str, dict[str, float]] = {
+    "text": {
+        "tiny": 11,
+        "small": 12,
+        "body": 13,
+        "emphasis": 14,
+        "subtitle": 16,
+        "heading": 18,
+        "large": 20,
+        "window_title": 22,
+        "page_title": 24,
+        "screen_title": 26,
+    },
+    "icons": {
+        "small": 18,
+        "inline": 14,
+        "hint": 16,
+        "empty_state": 48,
+        "profile_avatar": 56,
+        "welcome_logo": 64,
+        "splash_logo": 72,
+        "splash_title": 28,
+    },
+    "rings": {
+        "size": 72,
+        "size_max": 200,
+        "stroke_width": 9,
+        "rows_max": 2,
+        "name_size": 22,
+        "detail_size": 8,
+        "text_min": 7,
+        "spacing": 8,
+        "strip_row_spacing": 4,
+        "percent_size": 17,
+        "cell_min_width": 90,
+    },
+    "nutrient_detail": {
+        "ring_size": 200,
+        "percent_size": 34,
+        "check_size": 40,
+    },
+    "foods_list": {
+        "row_height": 30,
+        "name_size": 13,
+        "amount_size": 13,
+        "percent_size": 12,
+        "header_size": 11,
+        "dot_size": 8,
+        "compare_icon": 18,
+        "portion_width": 42,
+        "amount_width": 60,
+        "percent_width": 48,
+        "cell_spacing": 6,
+    },
+    "lists": {
+        "bar_height": 6,
+        "value_size": 13,
+        "compare_button": 40,
+        "fab_clearance": 72,
+    },
+    "week": {
+        "label_width": 100,
+        "header_height": 40,
+        "row_height": 38,
+        "cell_height": 34,
+        "cell_spacing": 4,
+        "summary_height": 24,
+        "legend_cell_width": 30,
+    },
+    "compare": {
+        "nutrient_size": 15,
+        "bar_height": 12,
+        "bar_radius": 4,
+        "badge_size": 18,
+        "value_width": 116,
+        "row_spacing": 8,
+        "chip_name_max": 30,
+    },
+    "food_detail": {
+        "value_width": 90,
+    },
+    "screen": {
+        "padding_sides": 16,
+        "padding_top": 8,
+        "padding_bottom": 24,
+        "centered_padding": 30,
+        "popup_width": 340,
+        "popup_blur": 8,
+    },
+}
+SIZE_WHOLE = {("rings", "rows_max"), ("compare", "chip_name_max")}  # nombres entiers
+
+
+def load_sizes(path: str | Path | None = None) -> dict[str, dict[str, float]]:
+    """Lit et valide config/tailles.toml. Retourne {section: {clé: taille}}, complété par
+    SIZE_DEFAULTS. Toute valeur doit être un nombre positif ; sections et clés inconnues refusées
+    (une faute de frappe serait sinon ignorée sans rien dire)."""
+    path = Path(path or DEFAULT_SIZES_PATH)
+    raw = _read_toml(path)
+    unknown = set(raw) - set(SIZE_DEFAULTS)
+    if unknown:
+        raise ConfigError(f"{path.name} : sections inconnues {sorted(unknown)} (autorisées : {sorted(SIZE_DEFAULTS)})")
+    sizes = {name: _section(raw, name, defaults) for name, defaults in SIZE_DEFAULTS.items()}
+    for name, section in sizes.items():
+        for key, value in section.items():
+            where = f"{path.name}, [{name}] {key}"
+            if (name, key) in SIZE_WHOLE:
+                _whole(value, where, minimum=1)
+            elif _number(value, where) <= 0:
+                raise ConfigError(f"{where} : doit être > 0 (reçu {value})")
+    rings = sizes["rings"]
+    if rings["size_max"] < rings["size"]:
+        raise ConfigError(f"{path.name}, [rings] size_max doit être >= size ({rings['size']})")
+    return sizes
 
 
 # Blocs de config/ressources.toml : clés obligatoires et facultatives de chaque type de bloc.

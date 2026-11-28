@@ -92,17 +92,22 @@ ruff check . && ruff format . # vérifie le code et le remet en forme (pip insta
   dans `config.toml`), « non réglée » sinon.
 - **Trois sortes de nutriments**, selon leur repère (réglé dans `config.toml`) :
   - *à atteindre* (fer, protéines, fibres, eau...) : orange tant que l'apport recommandé n'est pas atteint, vert
-    avec une coche ensuite ;
+    ensuite (avec une coche dans l'onglet Semaine) ;
   - *à limiter* (sucres, sel, alcool) : bleu-vert tant que le maximum n'est pas dépassé, rouge au-delà ;
   - *sans repère* (glucose, fructose, lactose, amidon, cholestérol...) : seule la quantité du jour est affichée.
 
   Cette règle vaut partout : cercles de l'accueil, cases et moyennes de l'onglet Semaine, détail d'un nutriment,
   barres de la comparaison.
-- **Cercles de complétion** : juste sous le titre, un cercle par nutriment suivi. Jusqu'à 6 nutriments suivis, ils forment une grille centrée ; au-delà, ils
-  restent sur 2 lignes (`ring_rows_max`) et on fait glisser la bande vers la gauche pour voir les autres — les
+- **Cercles de complétion** : juste sous le titre, un cercle par nutriment suivi. **Dans le cercle**, son nom
+  court (« Fe », « Mg », « B12 », « Prot » : clé `short` de chaque nutriment dans `config.toml`) et, en petit, la
+  quantité du jour et le repère (« 366/300 mg », « 1.7/5 g max », ou « sans repère ») ; **dessous**, la part du
+  repère (« 91% », en vert une fois atteint, en rouge si un maximum est dépassé), ou la quantité du jour pour un
+  nutriment sans repère. Le nom complet s'affiche au survol et dans le détail. Tailles des textes : `name_size`,
+  `detail_size` et `percent_size` de la section `[rings]` de `config/tailles.toml`. Jusqu'à 6 nutriments suivis, ils forment une grille centrée ; au-delà,
+  ils restent sur 2 lignes (`rows_max`) et on fait glisser la bande vers la gauche pour voir les autres — les
   premiers de la liste sont toujours visibles, et le repas du jour reste à l'écran. Leur taille dépend du nombre de
-  nutriments suivis : un seul -> un très grand cercle (`ring_size_max`), beaucoup -> des cercles plus petits
-  (jusqu'au minimum `ring_size`).
+  nutriments suivis : un seul -> un très grand cercle (`size_max`), beaucoup -> des cercles plus petits (jusqu'au
+  minimum `size`).
 - **Détail d'un nutriment** : toucher un cercle (ou une case de l'onglet Semaine) l'ouvre en grand, par-dessus la page floutée. Sa barre de
   progression y est découpée en segments de couleur, un par aliment du jour, proportionnels à ce que chacun
   apporte ; la liste en dessous donne pour chaque couleur l'aliment, la quantité apportée et la part de l'apport
@@ -146,7 +151,20 @@ ruff check . && ruff format . # vérifie le code et le remet en forme (pip insta
 
 ## Configuration : dossier `config/`
 
+### Changer une taille (texte, cercle, liste, marge)
+
+Toutes les tailles de l'interface sont dans **`config/tailles.toml`**, rangées par élément et commentées :
+`[text]` (tailles de texte communes à tous les écrans : `small` pour les lignes d'aide, `heading` pour les titres
+de section...), `[icons]`, `[rings]` (cercles de l'accueil), `[nutrient_detail]`, `[foods_list]` (onglet
+Aliments), `[lists]`, `[week]`, `[compare]`, `[food_detail]`, `[screen]` (marges, fenêtres). Change la valeur,
+enregistre, relance l'app. Une valeur invalide ou une clé mal orthographiée est signalée au démarrage.
+Aucune taille n'est écrite en dur dans les écrans : ils les lisent toutes dans ce fichier (via `ui/style.py`).
+Règle : une **taille** -> `tailles.toml` ; une couleur, une durée, un comportement -> `config.toml`.
+Pour ajouter une taille : une ligne dans `tailles.toml`, la même dans `SIZE_DEFAULTS` (`config.py`), puis
+`SIZES["section"]["clé"]` dans l'écran (un test vérifie que les deux listes restent identiques).
+
 Tout ce qui se règle sans toucher au code est dans `config/` : `config.toml` (tableau ci-dessous),
+**`tailles.toml`** (toutes les tailles de l'interface, voir « Changer une taille » ci-dessous),
 `unites_par_defaut.csv` (l'unité par défaut de chaque aliment, voir « Unités par défaut ») et `ressources.toml`
 (liens et FAQ de l'onglet « Ressources », voir « Modifier les ressources et la FAQ »), `recettes.toml` (le catalogue
 de l'onglet « Recettes », voir « Modifier le catalogue de recettes ») et `aliments_courants.csv` (les aliments
@@ -158,11 +176,11 @@ démarrage et ignoré).
 | --- | --- |
 | `[app]` | titre, phrase d'accroche et durée de la page de démarrage, fichier d'aliments (`foods.csv`), nombre de suggestions affichées, années d'historique du calendrier (`history_years`), nombre minimal de semaines consultables (`weeks_min`), lignes affichées avant « Voir plus » dans les onglets Aliments et Recettes (`list_page_size`), nombre d'aliments comparés et de raccourcis de l'écran Comparer (`compare_max_foods`, `compare_suggestions`) |
 | `[profile]` | âge par défaut, âges min/max acceptés, tranche d'âge où « règles » est coché par défaut, groupes de nutriments suivis par un nouveau profil (`default_groups`) |
-| `[display]` | taille et épaisseur des cercles, nombre maximal de lignes de cercles (`ring_rows_max`), couleurs (en cours / atteint / aliment perso, nutriment à limiter `color_limit`, sans repère `color_info`), seuil « apport bas » de l'onglet Semaine (`low_threshold`, en %, et `color_low`), couleurs des aliments dans le détail d'un cercle (`chart_colors`, `chart_color_other`), glissement du calendrier de la semaine (`swipe_switch_fraction`, `swipe_switch_speed`, `swipe_snap_ms`, `week_arrow_ms`), échelle maximale des barres de l'écran Comparer (`compare_scale_max`) |
+| `[display]` | couleurs (en cours / atteint / aliment perso, nutriment à limiter `color_limit`, sans repère `color_info`), seuil « apport bas » de l'onglet Semaine (`low_threshold`, en %, et `color_low`), couleurs des aliments dans le détail d'un cercle (`chart_colors`, `chart_color_other`), glissement du calendrier de la semaine (`swipe_switch_fraction`, `swipe_switch_speed`, `swipe_snap_ms`, `week_arrow_ms`), échelle maximale des barres de l'écran Comparer (`compare_scale_max`) |
 | `[foods_tab]` | aliments listés par l'onglet Aliments : un par famille, courants, moyens ou tous (`mode`), préfixes qui regroupent une famille (`family_prefixes`) |
 | `[foods_build]` | réglages de `build_foods.py` : groupe requis, traitement de `< x` et de `traces` |
 | `[groups."<nom>"]` | facultatif, un bloc par groupe de nutriments : la phrase (`description`) et l'icône (`icon`) affichées dans le profil |
-| `[nutrients.<clé>]` | un bloc par nutriment : nom, unité, groupe, colonne du CSV, colonnes Ciqual, **repère** (`reference`, facultatif) et son sens (`goal`) |
+| `[nutrients.<clé>]` | un bloc par nutriment : nom, nom court des cercles (`short`), unité, groupe, colonne du CSV, colonnes Ciqual, **repère** (`reference`, facultatif) et son sens (`goal`) |
 
 Les références sont des tranches d'âge `[[âge_max_inclus, valeur], ...]` :
 
@@ -213,7 +231,8 @@ nutrition_app/
 ├── pyproject.toml          dépendances, nom de l'app pour « flet build », réglages de pytest
 ├── .gitignore              fichiers à ne pas versionner (caches, données perso data/, builds, .xlsx...)
 ├── config/                 fichiers de réglages, à éditer à la main
-│   ├── config.toml           apports de référence, nutriments, affichage...
+│   ├── config.toml           apports de référence, nutriments, couleurs, comportement...
+│   ├── tailles.toml          toutes les tailles de l'interface (textes, cercles, listes, marges)
 │   ├── unites_par_defaut.csv  unité familière par défaut de chaque aliment (+ son poids en grammes)
 │   ├── ressources.toml       liens utiles et FAQ de l'onglet « Ressources »
 │   ├── recettes.toml         catalogue de recettes de l'onglet « Recettes »
@@ -221,6 +240,7 @@ nutrition_app/
 ├── tests/                  tests automatiques (lancer « pytest » depuis la racine)
 │   ├── test_nutrition.py     tests de nutrition.py et build_foods.py
 │   ├── test_config.py        tests de config.py
+│   ├── test_ui_imports.py    chaque écran se charge (tailles lues dans tailles.toml comprises)
 │   ├── test_journal.py       tests de journal.py
 │   ├── test_custom_foods.py  tests de custom_foods.py
 │   ├── test_history.py       tests de history.py
@@ -286,7 +306,8 @@ marge...) restent des constantes en haut de son fichier.
 
 | Fichier | Rôle |
 | --- | --- |
-| `config/config.toml` | **Configuration** : références, nutriments, affichage, options (à éditer à la main) |
+| `config/config.toml` | **Configuration** : références, nutriments, couleurs, options (à éditer à la main) |
+| `config/tailles.toml` | **Toutes les tailles** de l'interface : textes, cercles, listes, marges (à éditer à la main) |
 | `config/unites_par_defaut.csv` | **Unité par défaut** de chaque aliment et son poids en grammes (à éditer à la main ou dans un tableur) |
 | `config.py` | Lecture et validation des fichiers de `config/` |
 | `main.py` | Point d'entrée Flet (délègue à `ui/app.py`) |
@@ -308,6 +329,7 @@ marge...) restent des constantes en haut de son fichier.
 | `storage.py` | Sauvegarde du profil, du journal, des aliments personnalisés et des unités familières (JSON local) |
 | `tests/test_nutrition.py` | Tests unitaires de la logique |
 | `tests/test_config.py` | Tests de la validation des fichiers de `config/` |
+| `tests/test_ui_imports.py` | Chaque écran se charge : toutes les tailles qu'il lit existent dans `tailles.toml` |
 | `tests/test_journal.py` | Tests de la modification du journal |
 | `tests/test_custom_foods.py` | Tests de la modification / suppression des aliments perso |
 | `tests/test_history.py` | Tests des calculs de l'onglet « Semaine » |

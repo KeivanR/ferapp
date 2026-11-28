@@ -12,20 +12,23 @@ from config import load_resources
 
 from .context import AppContext
 from .layout import screen_title, show_screen
+from .style import ICONS, TEXT_HEADING, TEXT_SMALL
 
 RESOURCES = load_resources()
 
 
 def section_title(text: str) -> ft.Control:
-    return ft.Text(text, size=18, weight=ft.FontWeight.W_600)
+    return ft.Text(text, size=TEXT_HEADING, weight=ft.FontWeight.W_600)
 
 
 def link_tile(link: dict) -> ft.Control:
     """Un lien : un toucher l'ouvre dans le navigateur."""
     return ft.ListTile(
         title=ft.Text(link["title"]),
-        subtitle=ft.Text(link["description"], size=12, color=ft.Colors.GREY_700) if link["description"] else None,
-        trailing=ft.Icon(ft.Icons.OPEN_IN_NEW, size=18),
+        subtitle=ft.Text(link["description"], size=TEXT_SMALL, color=ft.Colors.GREY_700)
+        if link["description"]
+        else None,
+        trailing=ft.Icon(ft.Icons.OPEN_IN_NEW, size=ICONS["small"]),
         url=link["url"],
         content_padding=ft.Padding.only(left=0, right=4),
     )
@@ -70,7 +73,7 @@ def show_resources(ctx: AppContext) -> None:
                 ft.Text(
                     "Cette application aide à suivre ses apports ; elle ne remplace pas l'avis d'un médecin "
                     "ou d'un diététicien.",
-                    size=12,
+                    size=TEXT_SMALL,
                     color=ft.Colors.GREY_700,
                 ),
             ],

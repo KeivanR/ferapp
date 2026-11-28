@@ -13,7 +13,7 @@ from nutrition import GOAL_MAX, GRAMS_UNIT, find_food, normalize, parse_grams
 
 from .context import AppContext
 from .layout import show_popup
-from .style import COLOR_CUSTOM, SWIPE_SNAP_MS, SWIPE_SWITCH_FRACTION, SWIPE_SWITCH_SPEED
+from .style import COLOR_CUSTOM, SWIPE_SNAP_MS, SWIPE_SWITCH_FRACTION, SWIPE_SWITCH_SPEED, TEXT_WINDOW_TITLE
 
 
 def fmt(value: float) -> str:
@@ -297,7 +297,7 @@ class QuantityInput:
             self.ctx,
             ft.Column(
                 [
-                    ft.Text("Nouvelle unité", size=22, weight=ft.FontWeight.BOLD),
+                    ft.Text("Nouvelle unité", size=TEXT_WINDOW_TITLE, weight=ft.FontWeight.BOLD),
                     label_field,
                     grams_field,
                     ft.Row(

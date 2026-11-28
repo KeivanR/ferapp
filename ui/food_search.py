@@ -35,6 +35,7 @@ from nutrition import SEARCH_LIMIT, find_food, search_foods
 
 from .context import AppContext
 from .layout import show_popup
+from .style import TEXT_SMALL
 from .widgets import QuantityInput, suggestion_tile
 
 FOCUS_DELAY = 0.05  # s, laisse la recherche s'afficher avant d'y placer le curseur
@@ -184,7 +185,7 @@ class FoodSearch:
 def section_title(text: str) -> ft.Control:
     """Petit titre au-dessus d'une liste de suggestions (aligné sur leur texte)."""
     return ft.Container(
-        ft.Text(text, size=12, color=ft.Colors.GREY_700), padding=ft.Padding.only(left=16, top=6, bottom=2)
+        ft.Text(text, size=TEXT_SMALL, color=ft.Colors.GREY_700), padding=ft.Padding.only(left=16, top=6, bottom=2)
     )
 
 

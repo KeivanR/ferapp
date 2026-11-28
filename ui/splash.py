@@ -12,6 +12,7 @@ from nutrition import CONFIG
 
 from .context import AppContext
 from .layout import show_screen
+from .style import ICONS
 
 
 def show_splash(ctx: AppContext) -> None:
@@ -20,8 +21,8 @@ def show_splash(ctx: AppContext) -> None:
         ctx,
         ft.Column(
             [
-                ft.Icon(ft.Icons.EGG_ALT_OUTLINED, size=72, color=ft.Colors.PRIMARY),
-                ft.Text(CONFIG["app"]["title"], size=28, weight=ft.FontWeight.BOLD),
+                ft.Icon(ft.Icons.EGG_ALT_OUTLINED, size=ICONS["splash_logo"], color=ft.Colors.PRIMARY),
+                ft.Text(CONFIG["app"]["title"], size=ICONS["splash_title"], weight=ft.FontWeight.BOLD),
                 ft.Text(
                     CONFIG["app"]["tagline"],
                     color=ft.Colors.GREY_700,
