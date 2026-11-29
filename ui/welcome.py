@@ -11,7 +11,7 @@ from nutrition import CONFIG
 
 from .context import AppContext
 from .layout import show_screen
-from .style import ICONS, TEXT_WINDOW_TITLE
+from .style import COLOR_ACCENT, COLOR_MUTED, ICONS, TEXT_WINDOW_TITLE
 
 
 def show_welcome(ctx: AppContext) -> None:
@@ -19,12 +19,12 @@ def show_welcome(ctx: AppContext) -> None:
         ctx,
         ft.Column(
             [
-                ft.Icon(ft.Icons.EGG_ALT_OUTLINED, size=ICONS["welcome_logo"], color=ft.Colors.PRIMARY),
+                ft.Icon(ft.Icons.EGG_ALT_OUTLINED, size=ICONS["welcome_logo"], color=COLOR_ACCENT),
                 ft.Text(f"Bienvenue sur {CONFIG['app']['title']}", size=TEXT_WINDOW_TITLE, weight=ft.FontWeight.BOLD),
                 ft.Text(
                     "Commence par renseigner ton profil (âge, sexe, nutriments à suivre) : "
                     "l'app calculera tes apports recommandés à partir de ce que tu manges.",
-                    color=ft.Colors.GREY_700,
+                    color=COLOR_MUTED,
                     text_align=ft.TextAlign.CENTER,
                 ),
                 ft.Container(height=20),

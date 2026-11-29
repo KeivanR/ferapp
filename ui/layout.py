@@ -16,7 +16,7 @@ import flet as ft
 
 from .context import AppContext
 from .navigation import navigation_bar
-from .style import CARD_SHADOW, SIZES, TEXT_SCREEN_TITLE
+from .style import CARD_SHADOW, COLOR_BACKDROP, COLOR_CARD, COLOR_MUTED, SIZES, TEXT_SCREEN_TITLE
 
 # Marges et fenêtres : config/tailles.toml, section [screen].
 _SCREEN = SIZES["screen"]
@@ -81,7 +81,7 @@ def screen_title(
     if isinstance(subtitle, ft.Control):
         texts.append(subtitle)
     elif subtitle:
-        texts.append(ft.Text(subtitle, color=ft.Colors.GREY_700))
+        texts.append(ft.Text(subtitle, color=COLOR_MUTED))
     return ft.Row(
         [ft.Column(texts, spacing=0, expand=True), *([trailing] if trailing else [])],
         vertical_alignment=ft.CrossAxisAlignment.START,
@@ -90,7 +90,7 @@ def screen_title(
 
 def card(content: ft.Control, padding: int = 16) -> ft.Control:
     """Carte blanche aux coins arrondis, pour regrouper un bloc d'informations sur le fond de la page."""
-    return ft.Container(content, padding=padding, border_radius=16, bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST)
+    return ft.Container(content, padding=padding, border_radius=16, bgcolor=COLOR_CARD)
 
 
 def show_popup(
@@ -113,7 +113,7 @@ def show_popup(
         width=None if top else width,
         padding=12 if top else 20,
         border_radius=24,
-        bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST,
+        bgcolor=COLOR_CARD,
         shadow=CARD_SHADOW,
         scale=POPUP_TOP_START_SCALE if top else 0.5,
         animate_scale=ft.Animation(POPUP_ANIMATION_MS, curve),
@@ -136,7 +136,7 @@ def show_popup(
         padding=ft.Padding.only(left=12, right=12, top=12) if top else 16,
         alignment=ft.Alignment.TOP_CENTER if top else ft.Alignment.CENTER,
         blur=ft.Blur(POPUP_BLUR, POPUP_BLUR),  # floute tout ce qui est derrière
-        bgcolor=ft.Colors.with_opacity(0.2, ft.Colors.BLACK),
+        bgcolor=COLOR_BACKDROP,
         opacity=0,
         animate_opacity=POPUP_ANIMATION_MS,
         on_click=lambda e: close(),

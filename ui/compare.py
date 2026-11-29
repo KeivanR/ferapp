@@ -41,6 +41,10 @@ from .food_search import FoodSearch
 from .layout import card, show_screen
 from .style import (
     CHART_COLORS,
+    COLOR_CARD,
+    COLOR_FAINT,
+    COLOR_MUTED,
+    COLOR_REFERENCE_LINE,
     COMPARE_MAX_FOODS,
     COMPARE_SCALE_MAX,
     COMPARE_SUGGESTIONS,
@@ -65,8 +69,8 @@ ROW_SPACING = _COMPARE["row_spacing"]
 CHIP_NAME_MAX = _COMPARE["chip_name_max"]  # caractères affichés dans un raccourci « souvent noté »
 BAR_UNITS = 1000  # précision de la longueur d'une barre (1/1000 de la largeur)
 BAR_MIN_UNITS = 8  # un apport non nul reste visible, même très petit
-MUTED = ft.Colors.GREY_700
-REFERENCE_LINE_COLOR = ft.Colors.GREY_600
+MUTED = COLOR_MUTED
+REFERENCE_LINE_COLOR = COLOR_REFERENCE_LINE
 
 
 def ink_on(color: str) -> str:
@@ -136,7 +140,7 @@ def bar(ratio: float, scale: float, color: str) -> ft.Control:
 def value_text(share: dict, unit: str, best: bool) -> ft.Control:
     """« 3.3 mg · 22 % » (ou « 3.3 g » sans repère) ; en gras pour l'aliment qui en apporte le plus."""
     if share["amount"] <= 0:
-        return ft.Text("–", size=TEXT_SMALL, color=ft.Colors.GREY_500, width=VALUE_WIDTH, text_align=ft.TextAlign.RIGHT)
+        return ft.Text("–", size=TEXT_SMALL, color=COLOR_FAINT, width=VALUE_WIDTH, text_align=ft.TextAlign.RIGHT)
     text = f"{fmt(share['amount'])} {unit}"
     if share["ratio"] is not None:
         text += f" · {share['ratio'] * 100:.0f} %"
@@ -215,9 +219,7 @@ def nutrient_card(
     if all(shares[s["slot"]][key]["amount"] <= 0 for s in selection):
         # Rien à comparer : une ligne suffit, plutôt qu'une pile de barres vides.
         none = "Cet aliment n'en apporte pas." if len(selection) == 1 else "Aucun de ces aliments n'en apporte."
-        return card(
-            ft.Column([header, ft.Text(none, size=TEXT_SMALL, color=ft.Colors.GREY_500)], spacing=6), padding=14
-        )
+        return card(ft.Column([header, ft.Text(none, size=TEXT_SMALL, color=COLOR_FAINT)], spacing=6), padding=14)
     rows = ft.Column(
         [
             ft.Row(
@@ -308,7 +310,7 @@ def show_compare(ctx: AppContext, back: Callable[[], None] | None = None) -> Non
             ),
             padding=ft.Padding.only(left=12, right=2, top=4, bottom=4),
             border_radius=12,
-            bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST,
+            bgcolor=COLOR_CARD,
         )
 
     def shortcuts() -> list[ft.Control]:
@@ -332,7 +334,7 @@ def show_compare(ctx: AppContext, back: Callable[[], None] | None = None) -> Non
             ft.Container(
                 ft.Column(
                     [
-                        ft.Icon(ft.Icons.BAR_CHART, size=ICONS["empty_state"], color=ft.Colors.GREY_500),
+                        ft.Icon(ft.Icons.BAR_CHART, size=ICONS["empty_state"], color=COLOR_FAINT),
                         ft.Text(
                             "Cherche un aliment pour voir ce qu'il apporte.",
                             size=TEXT_SUBTITLE,
@@ -399,7 +401,7 @@ def show_compare(ctx: AppContext, back: Callable[[], None] | None = None) -> Non
         ctx,
         ft.Column(
             [
-                ft.Text("Ce que chaque aliment apporte, nutriment par nutriment.", color=ft.Colors.GREY_700),
+                ft.Text("Ce que chaque aliment apporte, nutriment par nutriment.", color=COLOR_MUTED),
                 ft.Row([food_field]),
                 shortcuts_holder,
                 legend_holder,

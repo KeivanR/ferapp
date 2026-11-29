@@ -36,7 +36,23 @@ from .context import AppContext
 from .dates import DAY_LETTERS, day_title, week_label
 from .layout import screen_title, show_screen
 from .nutrient_detail import show_nutrient_detail
-from .style import ICONS, LOW_THRESHOLD, SIZES, TEXT_BODY, TEXT_SMALL, TEXT_TINY, WEEK_ARROW_MS, WEEKS_MIN, status_color
+from .style import (
+    COLOR_ACCENT,
+    COLOR_HINT,
+    COLOR_MUTED,
+    COLOR_ON_LIGHT,
+    COLOR_ON_STATUS,
+    COLOR_TRACK,
+    ICONS,
+    LOW_THRESHOLD,
+    SIZES,
+    TEXT_BODY,
+    TEXT_SMALL,
+    TEXT_TINY,
+    WEEK_ARROW_MS,
+    WEEKS_MIN,
+    status_color,
+)
 from .widgets import fmt, mouse_draggable
 
 # Tailles : config/tailles.toml, section [week].
@@ -68,7 +84,7 @@ def intake_cell(
     if future:
         content, bgcolor = None, None
     elif amount is None:
-        content, bgcolor = ft.Text("–", color=ft.Colors.GREY_600), ft.Colors.GREY_200
+        content, bgcolor = ft.Text("–", color=COLOR_HINT), COLOR_TRACK
     else:
         status = intake_status(nutrient, amount, reference)
         ratio = intake_ratio(amount, reference)
@@ -76,12 +92,12 @@ def intake_cell(
         # Pas de pourcentage possible : la quantité.
         text = f"{ratio * 100:.0f}" if ratio is not None else fmt(amount) if amount else "0"
         if status == STATUS_DONE:
-            content, bgcolor = ft.Icon(ft.Icons.CHECK, color=ft.Colors.WHITE, size=ICONS["small"]), color
+            content, bgcolor = ft.Icon(ft.Icons.CHECK, color=COLOR_ON_STATUS, size=ICONS["small"]), color
         elif status == STATUS_OVER:
-            content = ft.Text(text, size=TEXT_SMALL, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE)
+            content = ft.Text(text, size=TEXT_SMALL, weight=ft.FontWeight.BOLD, color=COLOR_ON_STATUS)
             bgcolor = color
         elif status == STATUS_INFO:
-            content = ft.Text(text, size=TEXT_TINY, color=ft.Colors.GREY_800)
+            content = ft.Text(text, size=TEXT_TINY, color=COLOR_ON_LIGHT)
             bgcolor = ft.Colors.with_opacity(0.16, color)
         else:
             content = ft.Text(text, size=TEXT_SMALL, weight=ft.FontWeight.W_600)
@@ -102,7 +118,7 @@ def day_header(day: datetime.date, today: datetime.date, on_click: Callable[[], 
     """En-tête d'une colonne (« M 29 »). `on_click` : appelé quand on le touche (sauf jour à venir)."""
     clickable = on_click is not None and day <= today
     is_today = day == today
-    color = ft.Colors.PRIMARY if is_today else ft.Colors.GREY_700
+    color = COLOR_ACCENT if is_today else COLOR_MUTED
     weight = ft.FontWeight.BOLD if is_today else None
     return ft.Container(
         ft.Column(
@@ -143,7 +159,7 @@ def set_average(text: ft.Text, nutrient: dict, average: float | None, reference:
         text.value = f"moy. {fmt(average)} {nutrient['unit']}"
     else:
         text.value = f"moy. {ratio * 100:.0f} %"
-    text.color = status_color(status) if status in (STATUS_DONE, STATUS_OVER) else ft.Colors.GREY_700
+    text.color = status_color(status) if status in (STATUS_DONE, STATUS_OVER) else COLOR_MUTED
 
 
 def summary_text(summary: WeekSummary, shown: list[dict]) -> str:
@@ -161,7 +177,7 @@ def legend(shown: list[dict]) -> ft.Control:
         return ft.Row(
             [
                 ft.Container(cell, width=LEGEND_CELL_WIDTH),
-                ft.Text(text, size=TEXT_SMALL, color=ft.Colors.GREY_700, expand=True),
+                ft.Text(text, size=TEXT_SMALL, color=COLOR_MUTED, expand=True),
             ],
             spacing=6,
         )
@@ -185,9 +201,7 @@ def legend(shown: list[dict]) -> ft.Control:
         items.append(item(sample(None, 12), "nutriment sans repère : quantité du jour"))
     items += [
         item(sample(GOAL_MIN, None), "rien noté ce jour-là"),
-        ft.Text(
-            "La moyenne ne compte que les jours où tu as noté quelque chose.", size=TEXT_SMALL, color=ft.Colors.GREY_700
-        ),
+        ft.Text("La moyenne ne compte que les jours où tu as noté quelque chose.", size=TEXT_SMALL, color=COLOR_MUTED),
     ]
     return ft.Column(items, spacing=6)
 
@@ -290,9 +304,9 @@ def show_week(ctx: AppContext) -> None:
         spacing=CELL_SPACING,
         width=LABEL_WIDTH,
     )
-    week_info = ft.Text(color=ft.Colors.GREY_700)  # « 4 jours notés sur 7 »
+    week_info = ft.Text(color=COLOR_MUTED)  # « 4 jours notés sur 7 »
 
-    subtitle = ft.Text(color=ft.Colors.GREY_700)
+    subtitle = ft.Text(color=COLOR_MUTED)
     previous_button = ft.IconButton(ft.Icons.CHEVRON_LEFT, tooltip="Semaine précédente")
     next_button = ft.IconButton(ft.Icons.CHEVRON_RIGHT, tooltip="Semaine suivante")
 
@@ -339,7 +353,7 @@ def show_week(ctx: AppContext) -> None:
                 "Où tu en es chaque jour, pour chaque nutriment suivi, par rapport à son repère. "
                 "Touche une case pour voir ce que chaque aliment a apporté, un jour pour modifier ses repas, "
                 "et fais glisser le tableau vers la droite pour remonter dans le temps.",
-                color=ft.Colors.GREY_700,
+                color=COLOR_MUTED,
             ),
             # Seuls les jours et les cases glissent ; la colonne des nutriments reste en place.
             ft.Row(

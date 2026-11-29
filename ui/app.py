@@ -37,6 +37,7 @@ from .profile_view import show_profile
 from .recipes import show_recipes
 from .resources import show_resources
 from .splash import show_splash
+from .style import THEME_SEED
 from .week import show_week
 from .welcome import show_welcome
 
@@ -59,6 +60,8 @@ def run(page: ft.Page) -> None:
     page.padding = 0
     page.scroll = ft.ScrollMode.AUTO
     page.theme_mode = ft.ThemeMode.LIGHT
+    if THEME_SEED:  # config/couleurs.toml, [theme] seed : couleur principale de l'app
+        page.theme = ft.Theme(color_scheme_seed=THEME_SEED)
     # Textes intégrés de Flutter (calendrier, boutons Annuler/OK...) en français.
     french = ft.Locale("fr", "FR")
     page.locale_configuration = ft.LocaleConfiguration(supported_locales=[french], current_locale=french)

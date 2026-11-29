@@ -24,7 +24,21 @@ from nutrition import NUTRIENTS, intake_ratio, intake_status
 
 from .context import AppContext, BrowseSettings
 from .layout import show_popup
-from .style import COLOR_CUSTOM, COMPARE_MAX_FOODS, LIST_PAGE_SIZE, SIZES, TEXT_LARGE, TEXT_SMALL, status_color
+from .style import (
+    COLOR_ACCENT,
+    COLOR_CARD,
+    COLOR_CUSTOM,
+    COLOR_FAINT,
+    COLOR_MUTED,
+    COLOR_TRACK,
+    COLOR_VEGETARIAN,
+    COMPARE_MAX_FOODS,
+    LIST_PAGE_SIZE,
+    SIZES,
+    TEXT_LARGE,
+    TEXT_SMALL,
+    status_color,
+)
 from .widgets import fmt
 
 NUTRIENT_BY_KEY = {n["key"]: n for n in NUTRIENTS}
@@ -35,7 +49,8 @@ COMPARE_BUTTON = SIZES["lists"]["compare_button"]  # case « comparer » d'une r
 FAB_CLEARANCE = SIZES["lists"]["fab_clearance"]  # le bouton flottant « Comparer » ne cache pas la fin
 COMPACT_ROW_HEIGHT = SIZES["foods_list"]["row_height"]  # une ligne de l'onglet Aliments
 COMPACT_ICON = SIZES["foods_list"]["compare_icon"]
-MUTED = ft.Colors.GREY_700
+FILTER_ROW_HEIGHT = SIZES["lists"]["filter_row_height"]  # ligne des filtres (Végétarien, Tous...)
+MUTED = COLOR_MUTED
 
 
 def new_settings(ctx: AppContext, *, per_portion: bool, with_reference_only: bool) -> BrowseSettings:
@@ -197,6 +212,54 @@ def search_field(settings: BrowseSettings, hint: str, on_change: Callable[[], No
     )
 
 
+def vegetarian_chip(settings: BrowseSettings, on_change: Callable[[], None]) -> ft.Chip:
+    """Filtre « Végétarien » (feuille) : à cocher pour ne garder que les aliments ou recettes
+    végétariens (AppContext.vegetarian_names, règles [vegetarian] de config.toml)."""
+
+    def toggle(e) -> None:
+        settings.vegetarian = not settings.vegetarian
+        settings.limit = LIST_PAGE_SIZE
+        e.control.selected = settings.vegetarian
+        on_change()
+
+    return ft.Chip(
+        label=ft.Text("Végétarien"),
+        leading=ft.Icon(ft.Icons.ECO, color=COLOR_VEGETARIAN),
+        selected=settings.vegetarian,
+        show_checkmark=False,
+        tooltip="Seulement sans viande ni poisson",
+        on_select=toggle,
+    )
+
+
+def filter_chips(settings: BrowseSettings, scopes: list[tuple[str, str]], on_change: Callable[[], None]) -> ft.Control:
+    """Ligne de filtres d'une liste (onglets Aliments et Recettes) : « Végétarien », à cocher en
+    plus du reste, puis la portée, un seul choix à la fois parmi `scopes` = [(clé, texte)]
+    (« Tous », « Mes aliments », une catégorie de recettes...). Elle défile si elle est trop longue."""
+    chips: dict[str, ft.Chip] = {}
+
+    def select(key: str) -> None:
+        settings.scope = key
+        settings.limit = LIST_PAGE_SIZE
+        for k, chip in chips.items():
+            chip.selected = k == key  # même en retouchant la portée déjà choisie
+        on_change()
+
+    for key, label in scopes:
+        chips[key] = ft.Chip(
+            label=ft.Text(label),
+            selected=key == settings.scope,
+            show_checkmark=False,
+            on_select=lambda e, k=key: select(k),
+        )
+    return ft.Row(
+        [vegetarian_chip(settings, on_change), ft.VerticalDivider(width=8), *chips.values()],
+        scroll=ft.ScrollMode.HIDDEN,
+        spacing=6,
+        height=FILTER_ROW_HEIGHT,
+    )
+
+
 def quantity_text(ctx: AppContext, food: dict, grams: float, per_portion: bool) -> str:
     """Sous le nom : « pour 100 g », « pour 1 part (350 g) », « pour 100 g (pas de portion connue) »."""
     if not per_portion:
@@ -215,7 +278,7 @@ def value_bar(fraction: float, color: str) -> ft.Control:
     return ft.ProgressBar(
         value=max(0.0, min(fraction, 1.0)),
         color=color,
-        bgcolor=ft.Colors.GREY_200,
+        bgcolor=COLOR_TRACK,
         bar_height=BAR_HEIGHT,
         border_radius=BAR_HEIGHT // 2,
     )
@@ -277,7 +340,7 @@ def item_row(
         ),
         padding=ft.Padding.only(left=12, right=4, top=10, bottom=10),
         border_radius=14,
-        bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST,
+        bgcolor=COLOR_CARD,
         ink=True,
         on_click=lambda e: on_open(),
     )
@@ -302,7 +365,7 @@ def compare_toggle(ctx: AppContext, name: str, on_change: Callable[[], None], co
     def paint() -> None:
         selected = is_selected(ctx.compare_selection, name)
         icon.icon = ft.Icons.CHECK_BOX if selected else ft.Icons.CHECK_BOX_OUTLINE_BLANK
-        icon.color = ft.Colors.PRIMARY if selected else ft.Colors.GREY_500
+        icon.color = COLOR_ACCENT if selected else COLOR_FAINT
 
     def toggle(e) -> None:
         if is_selected(ctx.compare_selection, name):

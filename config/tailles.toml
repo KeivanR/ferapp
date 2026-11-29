@@ -1,5 +1,5 @@
 # ============================================================================
-#  Nutri-Suivi — TOUTES LES TAILLES DE L'INTERFACE
+#  Upupup — TOUTES LES TAILLES DE L'INTERFACE
 #
 #  Textes, cercles, listes, marges... en pixels (« pixels logiques » de Flet : la même valeur
 #  donne la même taille apparente sur un téléphone et sur un ordinateur).
@@ -45,6 +45,9 @@ stroke_width = 9
 # Lignes de cercles au maximum : au-delà, les cercles restent sur `rows_max` lignes et on fait
 # glisser la bande vers la gauche pour voir les autres (le repas du jour reste ainsi visible).
 rows_max = 2
+# Cercles par ligne, au plus (nombre entier). Les lignes sont équilibrées : 4 cercles -> 2 + 2,
+# 5 -> 3 + 2, et les cercles rapetissent si la ligne ne tient pas dans la largeur de l'écran.
+per_row = 3
 # Texte DANS le cercle, pour un cercle de `size` px (plus grand en proportion dans un cercle plus
 # grand). Un texte trop long pour le cercle est réduit automatiquement, jusqu'à `text_min` : si
 # augmenter une valeur ne change rien, c'est que le texte n'a plus la place (raccourcis alors le
@@ -54,8 +57,8 @@ detail_size = 8      # « 366/300 mg » (ou « sans repère »)
 text_min = 7
 # Espaces entre les cercles (0 accepté) :
 gap_horizontal = 8   # entre deux cercles d'une même ligne
-gap_vertical = 2     # entre deux lignes de cercles (sous le pourcentage, avant le cercle suivant)
-percent_gap = 1      # entre un cercle et son pourcentage, dessous
+gap_vertical = 4     # entre deux lignes de cercles (sous le pourcentage, avant le cercle suivant)
+percent_gap = 2      # entre un cercle et son pourcentage, dessous
 percent_size = 17    # « 91% » sous le cercle (ou la quantité, pour un nutriment sans repère)
 cell_min_width = 90  # largeur minimale d'une case (sinon : le cercle et sa marge)
 
@@ -84,6 +87,7 @@ cell_spacing = 6
 bar_height = 6       # barre de progression sous une recette
 value_size = 13      # valeur à droite d'une recette (« 4.2 mg »)
 compare_button = 40  # case « comparer » au bout d'une recette
+filter_row_height = 40  # ligne des filtres (« Végétarien », « Tous », catégories...)
 fab_clearance = 72   # marge sous une liste, pour que le bouton flottant « Comparer » n'en cache pas la fin
 
 [week]

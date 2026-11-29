@@ -16,11 +16,14 @@ import flet as ft
 
 import custom_foods
 import journal
+from diet import vegetarian_verdicts
 from nutrition import Profile, merge_foods, normalize, preferred_unit, units_for_food
 from nutrition import add_food_unit as _add_food_unit
 from nutrition import remember_unit as _remember_unit
 from nutrition import remove_food_unit as _remove_food_unit
 from storage import save_state
+
+from .style import VEGETARIAN_RULES
 
 
 @dataclass
@@ -61,6 +64,7 @@ class BrowseSettings:
     per_portion: bool = False  # quantité comparée : 100 g, ou la portion habituelle
     query: str = ""  # recherche par nom
     scope: str = "all"  # "all", "mine" (aliments perso), ou une catégorie de recettes
+    vegetarian: bool = False  # seulement les aliments / recettes végétariens (diet.py)
     limit: int = 0  # lignes affichées (0 = la première page)
 
 
@@ -80,6 +84,9 @@ class AppContext:
     # Aliments Ciqual listés par l'onglet Aliments (foods_tab.py) : calculés à sa première ouverture
     # puis gardés, la table ne changeant pas pendant la session. Voir ui/foods.table_foods.
     foods_tab_table: Optional[list[dict]] = None
+    # Végétarien ou non, pour la base (table Ciqual et catalogue de recettes) : calculé une fois,
+    # à la première utilisation du filtre « Végétarien ». Voir is_vegetarian.
+    vegetarian_base: Optional[dict[str, bool]] = None
     router: Router = field(default_factory=Router)
     # Dernier jour affiché par l'accueil : les sous-écrans (profil, ajout d'un aliment) y
     # reviennent avec `ctx.router.show_main(ctx.home_day)`. None = aujourd'hui.
@@ -124,6 +131,21 @@ class AppContext:
     def custom_food(self, name: str) -> dict | None:
         """L'aliment perso de ce nom, tel qu'enregistré (avec "kind", "ingredients"...), ou None."""
         return custom_foods.find_custom(self.state["custom_foods"], name)
+
+    def vegetarian_names(self) -> set[str]:
+        """Noms normalisés des aliments et recettes végétariens (diet.py, règles [vegetarian] de
+        config.toml), aliments et recettes perso compris."""
+        ingredients = {
+            normalize(f["name"]): [i["food"] for i in f.get("ingredients", [])] for f in self.state["custom_foods"]
+        }
+        if self.vegetarian_base is None:
+            base_ingredients = {
+                k: [i["food"] for i in f["ingredients"]] for k, f in self.base_foods.items() if f.get("ingredients")
+            }
+            self.vegetarian_base = vegetarian_verdicts(self.base_foods.values(), base_ingredients, VEGETARIAN_RULES)
+        custom = [f for f in self.foods.values() if f.get("custom")]
+        verdicts = vegetarian_verdicts(custom, ingredients, VEGETARIAN_RULES, known=self.vegetarian_base)
+        return {key for key, vegetarian in verdicts.items() if vegetarian}
 
     def food_usage(self, name: str) -> dict:
         """{"meals": nombre de repas du journal, "recipes": [recettes qui l'utilisent]}."""

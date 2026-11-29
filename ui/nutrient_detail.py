@@ -5,8 +5,8 @@ couleur, un par aliment du jour, proportionnels à ce que chacun apporte. La lis
 donne, pour chaque couleur, l'aliment et sa quantité. Depuis l'onglet Semaine, un bouton
 permet d'aller modifier les repas de ce jour-là.
 
-Les calculs viennent de nutrition.food_contributions ; les couleurs de config.toml ([display],
-chart_colors).
+Les calculs viennent de nutrition.food_contributions ; les couleurs de config/couleurs.toml
+([charts] foods et other).
 """
 
 from __future__ import annotations
@@ -20,7 +20,16 @@ from nutrition import GOAL_MAX, STATUS_DONE, STATUS_INFO, STATUS_OVER, food_cont
 from .context import AppContext
 from .layout import show_popup
 from .rings import segmented_ring
-from .style import CHART_COLOR_OTHER, CHART_COLORS, SIZES, TEXT_BODY, TEXT_SMALL, TEXT_WINDOW_TITLE, status_color
+from .style import (
+    CHART_COLOR_OTHER,
+    CHART_COLORS,
+    COLOR_MUTED,
+    SIZES,
+    TEXT_BODY,
+    TEXT_SMALL,
+    TEXT_WINDOW_TITLE,
+    status_color,
+)
 from .widgets import fmt, reference_label
 
 # Tailles : config/tailles.toml, section [nutrient_detail].
@@ -68,7 +77,7 @@ def show_nutrient_detail(
     center = ft.Column(
         [
             headline,
-            ft.Text(under, size=TEXT_BODY, color=ft.Colors.GREY_700),
+            ft.Text(under, size=TEXT_BODY, color=COLOR_MUTED),
         ],
         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
         alignment=ft.MainAxisAlignment.CENTER,
@@ -83,9 +92,7 @@ def show_nutrient_detail(
             [
                 ft.Container(width=14, height=14, border_radius=4, bgcolor=color),
                 ft.Text(item["food"], size=TEXT_BODY, expand=True, italic=item["other"]),
-                ft.Text(
-                    f"{fmt(item['amount'])} {unit} · {share * 100:.0f} %", size=TEXT_BODY, color=ft.Colors.GREY_700
-                ),
+                ft.Text(f"{fmt(item['amount'])} {unit} · {share * 100:.0f} %", size=TEXT_BODY, color=COLOR_MUTED),
             ],
             spacing=10,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -102,7 +109,7 @@ def show_nutrient_detail(
         )
     else:
         when = "ce jour-là" if day_label else "aujourd'hui"
-        legend = ft.Text(f"Aucun aliment noté {when} n'en apporte.", color=ft.Colors.GREY_700)
+        legend = ft.Text(f"Aucun aliment noté {when} n'en apporte.", color=COLOR_MUTED)
         caption = None
 
     close = None  # défini juste après show_popup, utilisé par le bouton ×
@@ -118,7 +125,7 @@ def show_nutrient_detail(
                     ft.Column(
                         [
                             ft.Text(nutrient["label"], size=TEXT_WINDOW_TITLE, weight=ft.FontWeight.BOLD),
-                            *([ft.Text(day_label, color=ft.Colors.GREY_700)] if day_label else []),
+                            *([ft.Text(day_label, color=COLOR_MUTED)] if day_label else []),
                         ],
                         spacing=0,
                         expand=True,
@@ -128,7 +135,7 @@ def show_nutrient_detail(
             ),
             ft.Container(segmented_ring(segments, BIG_RING_SIZE, center), alignment=ft.Alignment.CENTER),
             ft.Container(height=4),
-            *([ft.Text(caption, size=TEXT_SMALL, color=ft.Colors.GREY_700)] if caption else []),
+            *([ft.Text(caption, size=TEXT_SMALL, color=COLOR_MUTED)] if caption else []),
             legend,
             *(
                 [

@@ -19,7 +19,7 @@ from nutrition import AGE_MAX, AGE_MIN, GROUPS, NUTRIENTS, REFERENCES, WOMAN_STA
 
 from .context import AppContext
 from .layout import card, show_screen
-from .style import TEXT_HEADING, TEXT_SMALL, TEXT_SUBTITLE
+from .style import COLOR_ERROR, COLOR_MUTED, TEXT_HEADING, TEXT_SMALL, TEXT_SUBTITLE
 from .widgets import group_icon, icon_badge
 
 CHIP_SPACING = 6
@@ -31,7 +31,7 @@ def show_profile_edit(ctx: AppContext) -> None:
     current = Profile.from_dict(ctx.state["profile"]) if has_profile else Profile()
 
     # Message d'erreur tout en haut, visible quand on enregistre depuis la barre du haut.
-    form_error = ft.Text("", color=ft.Colors.RED_700, visible=False)
+    form_error = ft.Text("", color=COLOR_ERROR, visible=False)
 
     def clear_error() -> None:
         form_error.visible = False
@@ -90,7 +90,7 @@ def show_profile_edit(ctx: AppContext) -> None:
     ]
     if status_labels:
         female_controls.append(
-            ft.Text(f"Change le repère de : {', '.join(status_labels)}.", size=TEXT_SMALL, color=ft.Colors.GREY_700)
+            ft.Text(f"Change le repère de : {', '.join(status_labels)}.", size=TEXT_SMALL, color=COLOR_MUTED)
         )
     female_options = ft.Column(female_controls, spacing=6, visible=current.sex == "F")
 
@@ -112,10 +112,10 @@ def show_profile_edit(ctx: AppContext) -> None:
     chosen: set[str] = set(current.nutrients)
     by_group = {g["name"]: [n for n in NUTRIENTS if n["group"] == g["name"]] for g in GROUPS}
     chips: dict[str, ft.Chip] = {}
-    group_counts = {name: ft.Text(size=TEXT_SMALL, color=ft.Colors.GREY_700) for name in by_group}
+    group_counts = {name: ft.Text(size=TEXT_SMALL, color=COLOR_MUTED) for name in by_group}
     group_toggles = {name: ft.TextButton() for name in by_group}
-    total_count = ft.Text(color=ft.Colors.GREY_700)
-    nutrient_error = ft.Text("Choisis au moins un nutriment", color=ft.Colors.RED_700, size=TEXT_SMALL, visible=False)
+    total_count = ft.Text(color=COLOR_MUTED)
+    nutrient_error = ft.Text("Choisis au moins un nutriment", color=COLOR_ERROR, size=TEXT_SMALL, visible=False)
 
     def refresh_counts() -> None:
         """Met à jour les pastilles, les compteurs et les boutons « Tout cocher / décocher »."""
@@ -155,7 +155,7 @@ def show_profile_edit(ctx: AppContext) -> None:
         group_toggles[name].on_click = lambda e: toggle_group(name)
         title: list[ft.Control] = [ft.Text(name, size=TEXT_SUBTITLE, weight=ft.FontWeight.W_600)]
         if group["description"]:
-            title.append(ft.Text(group["description"], size=TEXT_SMALL, color=ft.Colors.GREY_700))
+            title.append(ft.Text(group["description"], size=TEXT_SMALL, color=COLOR_MUTED))
         return card(
             ft.Column(
                 [
@@ -227,7 +227,7 @@ def show_profile_edit(ctx: AppContext) -> None:
         ctx,
         ft.Column(
             [
-                ft.Text("Il sert à calculer tes repères journaliers pour chaque nutriment.", color=ft.Colors.GREY_700),
+                ft.Text("Il sert à calculer tes repères journaliers pour chaque nutriment.", color=COLOR_MUTED),
                 form_error,
                 identity,
                 ft.Container(height=4),
@@ -242,7 +242,7 @@ def show_profile_edit(ctx: AppContext) -> None:
                     "Touche un nutriment pour le suivre ou l'arrêter. Chaque nutriment suivi a son cercle sur "
                     "l'accueil et sa ligne dans la semaine : mieux vaut en choisir peu, ceux qui comptent pour toi.",
                     size=TEXT_SMALL,
-                    color=ft.Colors.GREY_700,
+                    color=COLOR_MUTED,
                 ),
                 *group_cards,
                 ft.Row(

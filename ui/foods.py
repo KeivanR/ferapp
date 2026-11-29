@@ -4,7 +4,7 @@ teneur en un nutriment choisi, avec une recherche par nom et un bouton pour ajou
 Par défaut, toute la table Ciqual est listée, mais un seul aliment par famille de variantes
 (« Carotte, crue » et « Carotte, cuite » -> Carotte), pour éviter les répétitions : voir
 foods_tab.py et la section [foods_tab] de config/config.toml (autres choix : "courants", "moyens",
-"tous"). Les aliments perso sont toujours listés.
+"tous"). Les aliments perso sont toujours listés. Filtre « Végétarien » : voir diet.py.
 
   - classement : le nutriment se choisit dans « Classer par » (ui/browse.py) ; les plus riches
     d'abord, ou l'inverse ; pour 100 g ou pour une portion habituelle (1 fruit, 1 tranche...) ;
@@ -28,7 +28,7 @@ import flet as ft
 from comparison import compared_grams
 from config import FOODS_TAB_ALL, FOODS_TAB_AVERAGE
 from foods_tab import foods_tab_foods
-from nutrition import GOAL_MAX, recommended_intakes
+from nutrition import GOAL_MAX, normalize, recommended_intakes
 from ranking import amount_in, rank_by_nutrient, search_filter
 
 from .browse import (
@@ -39,6 +39,7 @@ from .browse import (
     amount_parts,
     compare_fab,
     compare_toggle,
+    filter_chips,
     more_button,
     new_settings,
     search_field,
@@ -46,7 +47,7 @@ from .browse import (
 )
 from .context import AppContext
 from .layout import card, screen_title, set_fab, show_screen
-from .style import COLOR_CUSTOM, FAMILY_PREFIXES, FOODS_TAB, LIST_PAGE_SIZE, SIZES
+from .style import COLOR_CUSTOM, COLOR_HINT, COLOR_MUTED, FAMILY_PREFIXES, FOODS_TAB, LIST_PAGE_SIZE, SIZES
 from .widgets import fmt, plural
 
 # Tailles : config/tailles.toml, section [foods_list]. Le nom prend toute la place restante.
@@ -178,7 +179,7 @@ def show_foods(ctx: AppContext) -> None:
     foods = table_foods(ctx) + [f for f in ctx.foods.values() if f.get("custom") and not f.get("recipe")]
     mine_count = sum(bool(f.get("custom")) for f in foods)
 
-    subtitle = ft.Text(color=ft.Colors.GREY_700)
+    subtitle = ft.Text(color=COLOR_MUTED)
     list_col = ft.Column(spacing=0)
     controls_holder = ft.Container()
 
@@ -192,8 +193,12 @@ def show_foods(ctx: AppContext) -> None:
         key = settings.keys[0]
         nutrient = NUTRIENT_BY_KEY[key]
         shown = [f for f in foods if f.get("custom")] if settings.scope == "mine" else foods
+        if settings.vegetarian:
+            vegetarian = ctx.vegetarian_names()
+            shown = [f for f in shown if normalize(f["name"]) in vegetarian]
         shown = rank_by_nutrient(search_filter(shown, settings.query), key, grams_for, settings.descending)
-        subtitle.value = f"{plural(len(shown), 'aliment')}, classés par teneur en {nutrient['label'].lower()}"
+        noun = "aliment végétarien" if settings.vegetarian else "aliment"
+        subtitle.value = f"{plural(len(shown), noun)}, classés par teneur en {nutrient['label'].lower()}"
         controls_holder.content = sort_controls(ctx, settings, refresh, multiple=False, with_reference_only=False)
         rows: list[ft.Control] = [table_header(nutrient, references.get(key), settings.per_portion)]
         for food in shown[: settings.limit]:
@@ -211,7 +216,7 @@ def show_foods(ctx: AppContext) -> None:
                 )
             )
         if len(rows) == 1:
-            rows = [ft.Text("Aucun aliment ne correspond à ta recherche.", color=ft.Colors.GREY_600)]
+            rows = [ft.Text("Aucun aliment ne correspond à ta recherche.", color=COLOR_HINT)]
         list_col.controls = [card(ft.Column(rows, spacing=0), padding=4)]
         remaining = len(shown) - settings.limit
         if remaining > 0:
@@ -227,25 +232,12 @@ def show_foods(ctx: AppContext) -> None:
         set_fab(ctx, compare_fab(ctx, back_here))
         page.update()
 
-    def set_scope(e) -> None:
-        settings.scope = "mine" if "mine" in e.control.selected else "all"
-        settings.limit = LIST_PAGE_SIZE
-        refresh()
-
     def add_food(e) -> None:
         ctx.router.show_custom_food(
             kind="manual", back=back_here, on_saved=lambda name: ctx.router.show_food_detail(name, back=back_here)
         )
 
-    scope = ft.SegmentedButton(
-        segments=[
-            ft.Segment(value="all", label=ft.Text("Tous")),
-            ft.Segment(value="mine", label=ft.Text(f"Mes aliments ({mine_count})")),
-        ],
-        selected=[settings.scope if settings.scope in ("all", "mine") else "all"],
-        show_selected_icon=False,
-        on_change=set_scope,
-    )
+    scopes = [("all", "Tous"), ("mine", f"Mes aliments ({mine_count})")]
     show_screen(
         ctx,
         ft.Column(
@@ -257,7 +249,7 @@ def show_foods(ctx: AppContext) -> None:
                 ),
                 search_field(settings, "Rechercher un aliment", refresh),
                 controls_holder,
-                scope,
+                filter_chips(settings, scopes, refresh),
                 list_col,
             ],
             spacing=10,

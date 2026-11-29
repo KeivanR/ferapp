@@ -24,7 +24,7 @@ from .food_search import FoodSearch
 from .layout import screen_title, show_popup, show_screen
 from .nutrient_detail import show_nutrient_detail
 from .rings import rings_grid
-from .style import HISTORY_YEARS, TEXT_HEADING, TEXT_SMALL, TEXT_WINDOW_TITLE
+from .style import COLOR_HINT, COLOR_POSITIVE, HISTORY_YEARS, SIZES, TEXT_HEADING, TEXT_SMALL, TEXT_WINDOW_TITLE
 from .widgets import QuantityInput, fmt, make_grams_input, validate, validate_with_quantity
 
 
@@ -111,11 +111,13 @@ def show_main(ctx: AppContext, day: datetime.date | None = None) -> None:
     def refresh():
         entries = ctx.entries_for(day)
         totals = daily_totals(entries, ctx.foods)
-        rings_holder.content = rings_grid(shown, totals, recommended, on_click=open_nutrient_detail)
+        # Largeur disponible pour les cercles : l'écran moins ses marges (None tant qu'inconnue).
+        width = page.width - 2 * SIZES["screen"]["padding_sides"] if page.width else None
+        rings_holder.content = rings_grid(shown, totals, recommended, on_click=open_nutrient_detail, width=width)
         entries_col.controls = [build_entry_tile(i, e) for i, e in enumerate(entries)] or [
             ft.Text(
                 "Rien d'ajouté pour l'instant." if day == today else "Rien de noté ce jour-là.",
-                color=ft.Colors.GREY_600,
+                color=COLOR_HINT,
             )
         ]
         page.update()
@@ -131,7 +133,7 @@ def show_main(ctx: AppContext, day: datetime.date | None = None) -> None:
             detail = "Aucune donnée pour les nutriments choisis"
         return ft.ListTile(
             title=ft.Text(f"{e['food']} — {fmt(e['grams'])} g"),
-            subtitle=ft.Text(detail, size=TEXT_SMALL, color=ft.Colors.GREEN_800 if top else ft.Colors.GREY_600),
+            subtitle=ft.Text(detail, size=TEXT_SMALL, color=COLOR_POSITIVE if top else COLOR_HINT),
             trailing=ft.Row(
                 [
                     ft.IconButton(ft.Icons.EDIT_OUTLINED, tooltip="Modifier", on_click=lambda ev, i=i: open_edit(i)),

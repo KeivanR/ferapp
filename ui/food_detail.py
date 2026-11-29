@@ -20,7 +20,17 @@ from nutrition import NUTRIENTS, normalize
 from .browse import FAB_CLEARANCE, compare_fab
 from .context import AppContext
 from .layout import show_screen
-from .style import COLOR_CUSTOM, COMPARE_MAX_FOODS, SIZES, TEXT_HEADING, TEXT_PAGE_TITLE, TEXT_SMALL
+from .style import (
+    COLOR_CUSTOM,
+    COLOR_ERROR,
+    COLOR_FAINT,
+    COLOR_MUTED,
+    COMPARE_MAX_FOODS,
+    SIZES,
+    TEXT_HEADING,
+    TEXT_PAGE_TITLE,
+    TEXT_SMALL,
+)
 from .widgets import fmt, plural
 
 VALUE_WIDTH = SIZES["food_detail"]["value_width"]  # une colonne de valeurs (« 1284 mg ») ; config/tailles.toml
@@ -32,7 +42,7 @@ def section_title(text: str) -> ft.Control:
 
 def value_row(label: str, *values: str, muted: bool = False) -> ft.Control:
     """Une ligne « libellé ........ valeur [valeur] » (colonnes de valeurs alignées à droite)."""
-    color = ft.Colors.GREY_500 if muted else None
+    color = COLOR_FAINT if muted else None
     cells = [ft.Text(v, color=color, width=VALUE_WIDTH, text_align=ft.TextAlign.RIGHT) for v in values]
     return ft.Row([ft.Text(label, expand=True, color=color), *cells], spacing=12)
 
@@ -44,11 +54,11 @@ def recipe_section(food: dict) -> list[ft.Control]:
     rows = [value_row(i["food"], f"{fmt(i['grams'])} g") for i in ingredients]
     if food.get("servings"):
         weights_note = f"{plural(food['servings'], 'part')} de {fmt(food['portion']['grams'])} g"
-        rows.append(ft.Text(weights_note, size=TEXT_SMALL, color=ft.Colors.GREY_700))
-    weights = [ft.Text(f"Poids total des ingrédients : {fmt(total)} g", size=TEXT_SMALL, color=ft.Colors.GREY_700)]
+        rows.append(ft.Text(weights_note, size=TEXT_SMALL, color=COLOR_MUTED))
+    weights = [ft.Text(f"Poids total des ingrédients : {fmt(total)} g", size=TEXT_SMALL, color=COLOR_MUTED)]
     if food.get("final_weight"):
         weights.append(
-            ft.Text(f"Poids final du plat : {fmt(food['final_weight'])} g", size=TEXT_SMALL, color=ft.Colors.GREY_700)
+            ft.Text(f"Poids final du plat : {fmt(food['final_weight'])} g", size=TEXT_SMALL, color=COLOR_MUTED)
         )
     return [section_title("Recette"), ft.Column(rows, spacing=6), *weights]
 
@@ -59,7 +69,7 @@ def nutrients_section(food: dict, portion: dict | None = None) -> list[ft.Contro
     title = "Pour 100 g" + (f"  ·  pour 1 {portion['label']} ({fmt(portion['grams'])} g)" if portion else "")
     controls: list[ft.Control] = [section_title(title)]
     for group in dict.fromkeys(n["group"] for n in NUTRIENTS):
-        controls.append(ft.Text(group, weight=ft.FontWeight.W_600, color=ft.Colors.GREY_700))
+        controls.append(ft.Text(group, weight=ft.FontWeight.W_600, color=COLOR_MUTED))
         rows = []
         for n in (n for n in NUTRIENTS if n["group"] == group):
             amount = food["per100"].get(n["key"], 0.0)
@@ -113,7 +123,7 @@ def confirm_delete(ctx: AppContext, food: dict, on_deleted: Callable[[], None]) 
             content=ft.Text("Cette action est définitive." + consequence),
             actions=[
                 ft.TextButton("Annuler", on_click=lambda e: page.pop_dialog()),
-                ft.FilledButton("Supprimer", style=ft.ButtonStyle(bgcolor=ft.Colors.RED_700), on_click=delete),
+                ft.FilledButton("Supprimer", style=ft.ButtonStyle(bgcolor=COLOR_ERROR), on_click=delete),
             ],
         )
     )
@@ -188,8 +198,8 @@ def show_food_detail(ctx: AppContext, name: str, back: Callable[[], None] | None
             ],
             vertical_alignment=ft.CrossAxisAlignment.START,
         ),
-        ft.Text(origin_text(food, custom), color=ft.Colors.GREY_700),
-        ft.Text(usage_text(ctx.food_usage(food["name"])), size=TEXT_SMALL, color=ft.Colors.GREY_700),
+        ft.Text(origin_text(food, custom), color=COLOR_MUTED),
+        ft.Text(usage_text(ctx.food_usage(food["name"])), size=TEXT_SMALL, color=COLOR_MUTED),
         ft.Row(actions, spacing=10, wrap=True, run_spacing=8),
         ft.Divider(height=16),
     ]

@@ -6,7 +6,8 @@
 - config/ressources.toml : liens utiles et FAQ de l'onglet « Ressources » (load_resources) ;
 - config/recettes.toml : le catalogue de recettes de l'onglet « Recettes » (load_recipe_catalog) ;
 - config/aliments_courants.csv : les aliments listés par l'onglet « Aliments » (load_common_foods) ;
-- config/tailles.toml : toutes les tailles de l'interface, textes compris (load_sizes).
+- config/tailles.toml : toutes les tailles de l'interface, textes compris (load_sizes) ;
+- config/couleurs.toml : toutes les couleurs de l'interface (load_colors).
 
 On vérifie tout au chargement et on lève une ConfigError qui dit exactement où est le
 problème, plutôt que d'afficher plus tard de faux chiffres.
@@ -18,6 +19,7 @@ from __future__ import annotations
 
 import csv
 import os
+import re
 import tomllib
 from pathlib import Path
 
@@ -28,6 +30,7 @@ DEFAULT_RESOURCES_PATH = CONFIG_DIR / "ressources.toml"
 DEFAULT_RECIPES_PATH = CONFIG_DIR / "recettes.toml"
 DEFAULT_COMMON_FOODS_PATH = CONFIG_DIR / "aliments_courants.csv"
 DEFAULT_SIZES_PATH = CONFIG_DIR / "tailles.toml"
+DEFAULT_COLORS_PATH = CONFIG_DIR / "couleurs.toml"
 
 # Clés autorisées dans [nutrients.<clé>.reference]
 BAND_KEYS = ("homme", "femme", "femme_regles", "femme_regles_abondantes")  # tranches d'âge [[âge_max, valeur], ...]
@@ -43,7 +46,7 @@ FOODS_TAB_CHOICES = (FOODS_TAB_FAMILIES, FOODS_TAB_COMMON, FOODS_TAB_AVERAGE, FO
 GROUP_DEFAULTS = {"description": "", "icon": "CATEGORY_OUTLINED"}
 
 APP_DEFAULTS = {
-    "title": "Nutri-Suivi",
+    "title": "Upupup",
     "tagline": "Repère les carences dans ton alimentation.",
     "foods_file": "foods.csv",
     "suggestions_max": 8,
@@ -62,17 +65,7 @@ PROFILE_DEFAULTS = {
     "default_groups": [],  # groupes de nutriments suivis par un nouveau profil ([] = tous)
 }
 DISPLAY_DEFAULTS = {
-    "low_threshold": 50,  # en %, sous ce taux l'apport est affiché comme bas (color_low)
-    "color_low": "#E53935",
-    "color_todo": "#FB8C00",
-    "color_done": "#43A047",
-    "color_custom_food": "#EF6C00",
-    "color_limit": "#00897B",  # nutriment à limiter, tant que le maximum n'est pas dépassé
-    "color_info": "#78909C",  # nutriment sans repère
-    # Détail d'un cercle : une couleur par aliment, dans cet ordre (le plus gros apport en premier),
-    # puis chart_color_other pour le regroupement des plus petits apports.
-    "chart_colors": ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#4a3aa7"],
-    "chart_color_other": "#a8a7a1",
+    "low_threshold": 50,  # en %, sous ce taux l'apport est affiché comme bas (couleurs.toml, [status] low)
     # Glissement du calendrier de l'onglet Semaine (voir ui/widgets.mouse_draggable, ui/week.py)
     "swipe_switch_fraction": 0.25,
     "swipe_switch_speed": 400,
@@ -83,6 +76,10 @@ DISPLAY_DEFAULTS = {
 FOODS_TAB_DEFAULTS = {
     "mode": FOODS_TAB_FAMILIES,  # voir FOODS_TAB_CHOICES et foods_tab.py
     "family_prefixes": [],  # noms qui commencent ainsi = une seule famille (ex. "Eau minérale")
+}
+VEGETARIAN_DEFAULTS = {
+    "non_vegetarian_words": [],  # mots qui font qu'un aliment n'est pas végétarien (voir diet.py)
+    "exceptions": [],  # ... sauf si le nom contient aussi l'un de ceux-ci
 }
 BUILD_DEFAULTS = {"required_group": "Minéraux", "below_limit_factor": 0.0, "traces_value": 0.0}
 
@@ -242,7 +239,7 @@ def load_config(path: str | Path | None = None) -> dict:
     path = Path(path or os.environ.get("NUTRI_CONFIG") or DEFAULT_PATH)
     raw = _read_toml(path)
 
-    unknown = set(raw) - {"app", "profile", "display", "foods_tab", "foods_build", "groups", "nutrients"}
+    unknown = set(raw) - {"app", "profile", "display", "foods_tab", "vegetarian", "foods_build", "groups", "nutrients"}
     if unknown:
         raise ConfigError(f"Sections inconnues dans {path.name} : {sorted(unknown)}")
 
@@ -250,6 +247,7 @@ def load_config(path: str | Path | None = None) -> dict:
     profile = _section(raw, "profile", PROFILE_DEFAULTS)
     display = _section(raw, "display", DISPLAY_DEFAULTS)
     foods_tab = _section(raw, "foods_tab", FOODS_TAB_DEFAULTS)
+    vegetarian = _section(raw, "vegetarian", VEGETARIAN_DEFAULTS)
     build = _section(raw, "foods_build", BUILD_DEFAULTS)
 
     _number(app["suggestions_max"], "[app] suggestions_max", minimum=1)
@@ -260,6 +258,10 @@ def load_config(path: str | Path | None = None) -> dict:
     if foods_tab["mode"] not in FOODS_TAB_CHOICES:
         choices = ", ".join(f'"{c}"' for c in FOODS_TAB_CHOICES)
         raise ConfigError(f"[foods_tab] mode : {choices} attendu (reçu {foods_tab['mode']!r})")
+    for key in VEGETARIAN_DEFAULTS:
+        words = vegetarian[key]
+        if not isinstance(words, list) or not all(isinstance(w, str) and w.strip() for w in words):
+            raise ConfigError(f'[vegetarian] {key} : liste de textes non vides attendue (ex. ["boeuf", "poulet"])')
     prefixes = foods_tab["family_prefixes"]
     if not isinstance(prefixes, list) or not all(isinstance(p, str) and p.strip() for p in prefixes):
         raise ConfigError('[foods_tab] family_prefixes : liste de textes non vides attendue (ex. ["Eau minérale"])')
@@ -276,14 +278,6 @@ def load_config(path: str | Path | None = None) -> dict:
     if not (isinstance(lo_hi, list) and len(lo_hi) == 2 and lo_hi[0] <= lo_hi[1]):
         raise ConfigError("[profile] menstruation_age_range : [âge_min, âge_max] attendu")
     _number(display["low_threshold"], "[display] low_threshold", minimum=0)
-    colors = display["chart_colors"]
-    if not isinstance(colors, list) or not colors or not all(isinstance(c, str) and c.startswith("#") for c in colors):
-        raise ConfigError('[display] chart_colors : liste de couleurs attendue, ex. ["#2a78d6", "#eb6834"]')
-    if app["compare_max_foods"] > len(colors):
-        raise ConfigError(
-            f"[app] compare_max_foods = {app['compare_max_foods']} : il faut une couleur par aliment comparé, "
-            f"or [display] chart_colors n'en a que {len(colors)}"
-        )
     _number(display["compare_scale_max"], "[display] compare_scale_max", minimum=100)
     if display["low_threshold"] > 100:
         raise ConfigError("[display] low_threshold est un pourcentage : entre 0 et 100")
@@ -362,6 +356,7 @@ def load_config(path: str | Path | None = None) -> dict:
         "profile": profile,
         "display": display,
         "foods_tab": foods_tab,
+        "vegetarian": vegetarian,
         "foods_build": build,
         "nutrients": nutrients,
         "references": references,
@@ -482,6 +477,7 @@ SIZE_DEFAULTS: dict[str, dict[str, float]] = {
         "size_max": 200,
         "stroke_width": 9,
         "rows_max": 2,
+        "per_row": 3,
         "name_size": 22,
         "detail_size": 8,
         "text_min": 7,
@@ -513,6 +509,7 @@ SIZE_DEFAULTS: dict[str, dict[str, float]] = {
         "bar_height": 6,
         "value_size": 13,
         "compare_button": 40,
+        "filter_row_height": 40,
         "fab_clearance": 72,
     },
     "week": {
@@ -545,7 +542,7 @@ SIZE_DEFAULTS: dict[str, dict[str, float]] = {
         "popup_blur": 8,
     },
 }
-SIZE_WHOLE = {("rings", "rows_max"), ("compare", "chip_name_max")}  # nombres entiers
+SIZE_WHOLE = {("rings", "rows_max"), ("rings", "per_row"), ("compare", "chip_name_max")}  # nombres entiers
 SIZE_ZERO_OK = {("rings", "gap_horizontal"), ("rings", "gap_vertical"), ("rings", "percent_gap")}  # espaces : 0 permis
 
 
@@ -573,6 +570,86 @@ def load_sizes(path: str | Path | None = None) -> dict[str, dict[str, float]]:
     if rings["size_max"] < rings["size"]:
         raise ConfigError(f"{path.name}, [rings] size_max doit être >= size ({rings['size']})")
     return sizes
+
+
+# Toutes les couleurs de l'interface (config/couleurs.toml) : {section: {clé: valeur par défaut}}.
+# Le fichier livré reprend ces valeurs, commentées ; une clé absente du fichier garde la sienne ici.
+COLOR_DEFAULTS: dict[str, dict] = {
+    "theme": {
+        "seed": "",
+    },
+    "status": {
+        "todo": "#FB8C00",
+        "done": "#43A047",
+        "low": "#E53935",
+        "limit": "#00897B",
+        "info": "#78909C",
+    },
+    "foods": {
+        "custom": "#EF6C00",
+        "vegetarian": "#2E7D32",
+    },
+    "charts": {
+        "foods": ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#4a3aa7"],
+        "other": "#a8a7a1",
+        "reference_line": "#757575",
+    },
+    "text": {
+        "muted": "#616161",
+        "hint": "#757575",
+        "faint": "#9E9E9E",
+        "error": "#D32F2F",
+        "positive": "#2E7D32",
+        "on_status": "#FFFFFF",
+        "on_light": "#424242",
+        "accent": "primary",
+    },
+    "surfaces": {
+        "card": "surface_container_lowest",
+        "badge": "primary_container",
+        "track": "#EEEEEE",
+        "backdrop": "#33000000",
+        "shadow": "#14000000",
+    },
+}
+COLOR_HEX = re.compile(r"^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")  # #RRGGBB ou #AARRGGBB
+# Couleur du thème Flet (« primary », « surface_container_lowest »...) ; ui/style.py vérifie qu'elle existe.
+COLOR_NAME = re.compile(
+    r"^(on_)?(primary|secondary|tertiary|error|surface|outline|shadow|scrim|inverse|transparent)[a-z_]*$"
+)
+CHART_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")  # couleurs des aliments : #RRGGBB (contraste calculé dessus)
+
+
+def load_colors(path: str | Path | None = None, min_chart_colors: int = 1) -> dict[str, dict]:
+    """Lit et valide config/couleurs.toml. Retourne {section: {clé: couleur}}, complété par
+    COLOR_DEFAULTS. Une couleur est « #RRGGBB », « #AARRGGBB » ou le nom d'une couleur du thème
+    Flet (« primary ») ; [theme] seed peut être vide (thème par défaut) ; [charts] foods est une
+    liste d'au moins `min_chart_colors` couleurs « #RRGGBB » (une par aliment comparé)."""
+    path = Path(path or DEFAULT_COLORS_PATH)
+    raw = _read_toml(path)
+    unknown = set(raw) - set(COLOR_DEFAULTS)
+    if unknown:
+        raise ConfigError(f"{path.name} : sections inconnues {sorted(unknown)} (autorisées : {sorted(COLOR_DEFAULTS)})")
+    colors = {name: _section(raw, name, defaults) for name, defaults in COLOR_DEFAULTS.items()}
+    for name, section in colors.items():
+        for key, value in section.items():
+            where = f"{path.name}, [{name}] {key}"
+            if (name, key) == ("charts", "foods"):
+                if not isinstance(value, list) or not all(isinstance(v, str) and CHART_HEX.match(v) for v in value):
+                    raise ConfigError(f'{where} : liste de couleurs « #RRGGBB » attendue, ex. ["#2a78d6", "#eb6834"]')
+                if len(value) < min_chart_colors:
+                    raise ConfigError(
+                        f"{where} : {len(value)} couleurs, or il en faut une par aliment comparé "
+                        f"(compare_max_foods = {min_chart_colors} dans config.toml)"
+                    )
+            elif (name, key) == ("theme", "seed") and value == "":
+                continue  # thème par défaut de Flet
+            elif not isinstance(value, str) or not (COLOR_HEX.match(value) or COLOR_NAME.match(value)):
+                raise ConfigError(
+                    f"{where} : couleur attendue, « #RRGGBB », « #AARRGGBB » ou une couleur du thème"
+                    f" (« primary », « surface »...) ; reçu {value!r}"
+                )
+    return colors
 
 
 # Blocs de config/ressources.toml : clés obligatoires et facultatives de chaque type de bloc.

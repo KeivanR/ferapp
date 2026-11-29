@@ -1,5 +1,5 @@
 # ============================================================================
-#  Configuration de Nutri-Suivi
+#  Configuration d'Upupup
 # ============================================================================
 #  Ce fichier est lu au démarrage de l'app (et par build_foods.py).
 #  Une erreur de saisie (clé inconnue, tranches d'âge dans le désordre...) est
@@ -7,7 +7,7 @@
 #  que d'afficher de faux chiffres.
 #
 #  Les tailles de l'interface (textes, cercles, listes, marges) sont dans
-#  config/tailles.toml.
+#  config/tailles.toml, et toutes les couleurs dans config/couleurs.toml.
 #
 #  ATTENTION : les apports de référence ci-dessous sont des ordres de grandeur
 #  saisis pour le prototype (inspirés des références EFSA / ANSES). À vérifier
@@ -15,7 +15,7 @@
 # ============================================================================
 
 [app]
-title = "Nutri-Suivi"
+title = "Upupup"
 tagline = "Repère les carences dans ton alimentation."   # affiché sur la page de démarrage
 foods_file = "foods.csv"     # base d'aliments (pour 100 g), générée par build_foods.py
 suggestions_max = 5          # nombre de suggestions affichées pendant la frappe
@@ -24,7 +24,7 @@ history_years = 5            # accueil : le calendrier permet de remonter jusqu'
 weeks_min = 4                # onglet Semaine : semaines consultables au minimum, même sans historique
 list_page_size = 50          # onglets Aliments et Recettes : lignes affichées avant « Voir plus »
 # Comparaison (bouton « Comparer » des onglets Aliments et Recettes) : nombre d'aliments comparés en même temps. Chacun prend une couleur de
-# [display] chart_colors, dans l'ordre. Au-delà de 4, les barres deviennent difficiles à distinguer.
+# config/couleurs.toml ([charts] foods), dans l'ordre. Au-delà de 4, les barres deviennent difficiles à distinguer.
 compare_max_foods = 4
 compare_suggestions = 6      # écran Comparer : nombre de raccourcis « souvent notés » (0 = aucun)
 
@@ -40,25 +40,10 @@ menstruation_age_range = [12, 50]
 default_groups = ["Minéraux", "Vitamines"]
 
 [display]
-# Couleurs, durées et seuils de l'affichage. Les TAILLES (textes, cercles, listes, marges) sont
-# toutes dans config/tailles.toml.
-# Cercles de l'accueil : color_todo tant que l'apport recommandé n'est pas atteint, color_done ensuite.
-# Cases de l'onglet Semaine : color_low sous low_threshold %, color_todo ensuite, color_done à 100 %.
+# Durées et seuils de l'affichage. Les TAILLES sont dans config/tailles.toml, les COULEURS dans
+# config/couleurs.toml.
+# Cases de l'onglet Semaine : couleur « low » sous low_threshold %, « todo » ensuite, « done » à 100 %.
 low_threshold = 50
-color_low = "#E53935"        # apport bas (rouge)
-color_todo = "#FB8C00"       # en cours (orange)
-color_done = "#43A047"       # apport recommandé atteint (vert)
-color_custom_food = "#EF6C00" # aliments personnalisés dans les suggestions (orange)
-# Nutriments à limiter (goal = "max") : color_limit tant que le maximum n'est pas dépassé, color_low au-delà.
-color_limit = "#00897B"      # sous le maximum (bleu-vert)
-color_info = "#78909C"       # nutriment sans repère : on affiche seulement la quantité (gris-bleu)
-
-# Détail d'un cercle (on touche un cercle de l'accueil) : une couleur par aliment, dans cet ordre,
-# du plus gros apport au plus petit. Au-delà, les plus petits apports sont regroupés en
-# « Autres aliments », en chart_color_other. Ordre choisi pour que deux couleurs voisines restent
-# distinguables, y compris pour les personnes daltoniennes : à garder si tu en changes une.
-chart_colors = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#4a3aa7"]
-chart_color_other = "#a8a7a1"
 
 # Calendrier de l'onglet Semaine : comportement du glissement.
 swipe_switch_fraction = 0.25 # part de la largeur à faire glisser (à la souris) pour changer de semaine
@@ -107,6 +92,62 @@ family_prefixes = [
     # divers
     "Eau minérale", "Cidre", "Matière grasse tartinable",
     "Boisson infantile", "Dessert infantile", "Petit pot",
+]
+
+[vegetarian]
+# Filtre « Végétarien » des onglets Aliments et Recettes : sans viande, poisson ni fruits de mer
+# (oeufs, lait, fromage et miel restent permis). La table Ciqual ne le dit pas : on le déduit du nom
+# (voir diet.py). Un aliment n'est PAS végétarien si son nom contient l'un de ces mots ou
+# expressions : mot entier, au singulier ou au pluriel, sans tenir compte des majuscules, mais en
+# tenant compte des accents (« pâté » est une charcuterie, « pâte » non). Une recette ne l'est pas
+# non plus si l'un de ses ingrédients ne l'est pas. Un aliment mal classé ? Ajoute ou retire un mot.
+non_vegetarian_words = [
+    # viandes et abats
+    "viande", "boeuf", "veau", "porc", "cochon", "agneau", "mouton", "chevreau", "cheval",
+    "poulet", "poule", "coq", "dinde", "dindonneau", "canard", "oie", "pintade", "caille",
+    "pigeon", "lapin", "lièvre", "gibier", "chevreuil", "cerf", "sanglier", "faisan", "autruche",
+    "kangourou", "bison", "volaille", "abat", "foie", "rognon", "tripes", "museau", "cervelle",
+    "gésier", "ris de veau", "fromage de tête", "magret", "escalope", "steak", "entrecôte",
+    "gigot", "paupiette",
+    # charcuterie
+    "charcuterie", "jambon", "lard", "lardon", "bacon", "petit salé", "saucisse", "saucisson",
+    "chorizo", "salami", "merguez", "cervelas", "boudin", "andouille", "andouillette", "pâté",
+    "rillettes", "rillons", "corned-beef", "grison", "bresaola", "coppa", "pancetta", "mortadelle",
+    "rosette", "chipolata", "knack", "francfort", "saindoux", "gélatine", "graisse de canard",
+    "graisse d'oie", "fond de veau",
+    # plats
+    "hamburger", "cheeseburger", "hot dog", "hot-dog", "kebab", "croque-monsieur", "croque-madame",
+    "hachis", "parmentier", "bolognaise", "carbonara", "lorraine", "tartiflette", "cassoulet",
+    "choucroute garnie", "pot-au-feu", "potée", "blanquette", "bourguignon", "navarin", "moussaka",
+    "chili con carne", "paella", "paëlla", "couscous royal", "bouchée à la reine", "tomate farcie",
+    "chou farci", "légumes farcis", "poivron farci", "courgette farcie", "quenelle de",
+    "pan bagnat", "rouleau de printemps", "yakitori", "gelée au madère", "bonbon gélifié",
+    "guimauve", "armoricaine",
+    # poissons
+    "poisson", "thon", "saumon", "cabillaud", "morue", "colin", "lieu", "merlu", "merlan",
+    "églefin", "haddock", "sardine", "pilchard", "maquereau", "hareng", "anchois", "truite",
+    "sole", "bar", "loup", "dorade", "daurade", "rouget", "lotte", "raie", "turbot", "flétan",
+    "limande", "plie", "carrelet", "espadon", "requin", "roussette", "anguille", "brochet",
+    "perche", "sandre", "carpe", "tilapia", "panga", "pangas", "pangasius", "mahi-mahi", "mérou",
+    "chinchard", "sprat", "éperlan", "lingue", "grenadier", "hoki", "empereur", "sabre",
+    "saint-pierre", "rascasse", "vivaneau", "capitaine", "omble", "silure", "esturgeon", "mulet",
+    "bogue", "bonite", "brème", "carangue", "cardine", "congre", "corb", "corégone", "coulirou",
+    "denté", "grondin", "orphie", "saupe", "tacaud", "sushi", "rollmops", "brandade",
+    "bouillabaisse", "surimi", "tarama", "caviar", "lompe", "lump", "oeufs de saumon",
+    "oeufs de cabillaud", "oeufs de truite", "nuoc-mâm", "nuoc-mam", "nuoc mam",
+    # fruits de mer et autres animaux
+    "fruits de mer", "poulpe", "pieuvre", "calmar", "calamar", "encornet", "seiche", "crevette",
+    "gambas", "crabe", "tourteau", "araignée", "homard", "langouste", "langoustine", "écrevisse",
+    "moule", "huître", "saint-jacques", "pétoncle", "pecten", "ormeau", "bulot", "bigorneau",
+    "palourde", "coque", "praire", "clam", "oursin", "escargot", "grenouille",
+]
+# ... sauf si son nom contient aussi l'un de ceux-ci (« Saucisse végétale », « Tomate coeur de
+# boeuf », « Oeuf de caille », « Fruits à coque »).
+exceptions = [
+    "végétal", "végétale", "végétaux", "végétarien", "végétarienne", "vegan", "végane",
+    "végétalien", "végétalienne", "coeur de boeuf", "langue de chat", "lait de poule",
+    "fruits à coque", "à la coque", "en coque", "oeuf de caille", "oeuf de cane", "oeuf d'oie",
+    "oeuf de dinde",
 ]
 
 [foods_build]

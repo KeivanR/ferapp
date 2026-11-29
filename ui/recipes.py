@@ -1,6 +1,7 @@
 """Onglet « Recettes » : les recettes du catalogue (config/recettes.toml) et les recettes perso,
 classées selon ce qu'elles apportent pour un ou plusieurs nutriments choisis, avec une recherche
-par nom, un filtre par catégorie et un bouton pour ajouter une recette.
+par nom, un filtre par catégorie, un filtre « Végétarien » (diet.py) et un bouton pour ajouter
+une recette.
 
   - un nutriment : classement par quantité (par part, ou pour 100 g) ;
   - plusieurs : classement par la part moyenne de leurs repères couverte (ranking.coverage),
@@ -14,7 +15,7 @@ from __future__ import annotations
 import flet as ft
 
 from comparison import compared_grams
-from nutrition import STATUS_DONE, recommended_intakes
+from nutrition import STATUS_DONE, normalize, recommended_intakes
 from ranking import amount_in, coverage, rank_by_coverage, search_filter
 
 from .browse import (
@@ -23,6 +24,7 @@ from .browse import (
     amount_value,
     compare_fab,
     compare_toggle,
+    filter_chips,
     item_row,
     more_button,
     new_settings,
@@ -32,7 +34,7 @@ from .browse import (
 )
 from .context import AppContext
 from .layout import screen_title, set_fab, show_screen
-from .style import COLOR_INFO, LIST_PAGE_SIZE, status_color
+from .style import COLOR_HINT, COLOR_INFO, COLOR_MUTED, LIST_PAGE_SIZE, status_color
 from .widgets import plural
 
 SCOPE_ALL, SCOPE_MINE = "all", "mine"
@@ -54,10 +56,9 @@ def show_recipes(ctx: AppContext) -> None:
     categories = list(dict.fromkeys(r["category"] for r in recipes if r.get("catalog")))
     mine_count = sum(bool(r.get("custom")) for r in recipes)
 
-    subtitle = ft.Text(color=ft.Colors.GREY_700)
+    subtitle = ft.Text(color=COLOR_MUTED)
     list_col = ft.Column(spacing=8)
     controls_holder = ft.Container()
-    scope_chips: dict[str, ft.Chip] = {}
 
     def back_here() -> None:
         ctx.router.show_recipes()
@@ -99,8 +100,12 @@ def show_recipes(ctx: AppContext) -> None:
         )
 
     def refresh() -> None:
+        candidates = [r for r in recipes if in_scope(r)]
+        if settings.vegetarian:
+            vegetarian = ctx.vegetarian_names()
+            candidates = [r for r in candidates if normalize(r["name"]) in vegetarian]
         shown = rank_by_coverage(
-            search_filter([r for r in recipes if in_scope(r)], settings.query),
+            search_filter(candidates, settings.query),
             settings.keys,
             references,
             grams_for,
@@ -111,13 +116,12 @@ def show_recipes(ctx: AppContext) -> None:
             if len(settings.keys) == 1
             else "repères couverts"
         )
-        subtitle.value = f"{plural(len(shown), 'recette')}, classées par {what}"
+        noun = "recette végétarienne" if settings.vegetarian else "recette"
+        subtitle.value = f"{plural(len(shown), noun)}, classées par {what}"
         controls_holder.content = sort_controls(ctx, settings, refresh, multiple=True, with_reference_only=True)
-        for key, chip in scope_chips.items():
-            chip.selected = key == settings.scope
         rows = [row(r) for r in shown[: settings.limit]]
         if not rows:
-            rows = [ft.Text("Aucune recette ne correspond.", color=ft.Colors.GREY_600)]
+            rows = [ft.Text("Aucune recette ne correspond.", color=COLOR_HINT)]
         remaining = len(shown) - settings.limit
         if remaining > 0:
             rows.append(more_button(remaining, show_more))
@@ -133,19 +137,12 @@ def show_recipes(ctx: AppContext) -> None:
         set_fab(ctx, compare_fab(ctx, back_here))
         page.update()
 
-    def set_scope(scope: str) -> None:
-        settings.scope = scope
-        settings.limit = LIST_PAGE_SIZE
-        refresh()
-
     def add_recipe(e) -> None:
         ctx.router.show_custom_food(
             kind="recipe", back=back_here, on_saved=lambda name: ctx.router.show_food_detail(name, back=back_here)
         )
 
     scopes = [(SCOPE_ALL, "Toutes"), (SCOPE_MINE, f"Mes recettes ({mine_count})"), *[(c, c) for c in categories]]
-    for key, label in scopes:
-        scope_chips[key] = ft.Chip(label=ft.Text(label), show_checkmark=False, on_select=lambda e, k=key: set_scope(k))
     show_screen(
         ctx,
         ft.Column(
@@ -157,7 +154,7 @@ def show_recipes(ctx: AppContext) -> None:
                 ),
                 search_field(settings, "Rechercher une recette", refresh),
                 controls_holder,
-                ft.Row(list(scope_chips.values()), scroll=ft.ScrollMode.HIDDEN, spacing=6),
+                filter_chips(settings, scopes, refresh),
                 list_col,
             ],
             spacing=10,

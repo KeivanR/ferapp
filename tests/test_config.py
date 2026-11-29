@@ -5,8 +5,10 @@ import textwrap
 import pytest
 
 from config import (
+    COLOR_DEFAULTS,
     SIZE_DEFAULTS,
     ConfigError,
+    load_colors,
     load_common_foods,
     load_config,
     load_default_units,
@@ -119,7 +121,7 @@ def test_duplicate_csv_column_is_rejected(tmp_path):
         ('[foods_tab]\nfamily_prefixes = "Pomme"\n', "family_prefixes"),
         ('[profile]\ndefault_groups = ["Inconnu"]\n', "default_groups"),
         ('[groups."Inconnu"]\nicon = "BOLT"\n', "groupes inconnus"),
-        ("[app]\ncompare_max_foods = 50\n", "une couleur par aliment"),
+        ('[display]\ncolor_low = "#E53935"\n', "clés inconnues"),  # les couleurs sont dans couleurs.toml
         ("[display]\ncompare_scale_max = 50\n", "compare_scale_max"),
         ("[app]\nweeks_min = 2.5\n", "entier"),
         ("[display]\nswipe_switch_fraction = 3\n", "swipe_switch_fraction"),
@@ -360,3 +362,41 @@ def test_short_names_default_and_must_be_unique(tmp_path):
         load_config(write(tmp_path, VALID + other))
     with pytest.raises(ConfigError, match="short"):
         load_config(write(tmp_path, VALID.replace('label = "Fer"', 'label = "Fer"\nshort = ""')))
+
+
+def test_shipped_colors_file_lists_every_color():
+    """config/couleurs.toml est valide et donne TOUTES les couleurs (aucune n'est cachée dans le code)."""
+    import tomllib
+    from pathlib import Path
+
+    assert load_colors(min_chart_colors=load_config()["app"]["compare_max_foods"])
+    with open(Path(__file__).parent.parent / "config" / "couleurs.toml", "rb") as f:
+        shipped = tomllib.load(f)
+    assert {s: set(v) for s, v in shipped.items()} == {s: set(v) for s, v in COLOR_DEFAULTS.items()}
+
+
+@pytest.mark.parametrize(
+    "content, expected",
+    [
+        ('[status]\ndone = "vert"\n', "couleur attendue"),
+        ('[status]\ndone = "#12345"\n', "couleur attendue"),
+        ("[status]\ndone = 12\n", "couleur attendue"),
+        ('[status]\nfini = "#43A047"\n', "clés inconnues"),
+        ('[charts]\nfoods = ["primary"]\n', "RRGGBB"),
+        ('[charts]\nfoods = ["#2a78d6"]\n', "une par aliment comparé"),
+    ],
+)
+def test_invalid_colors_are_rejected(tmp_path, content, expected):
+    path = tmp_path / "couleurs.toml"
+    path.write_text(content, encoding="utf-8")
+    with pytest.raises(ConfigError, match=expected):
+        load_colors(path, min_chart_colors=4)
+
+
+def test_colors_accept_hex_with_alpha_theme_names_and_default_theme(tmp_path):
+    path = tmp_path / "couleurs.toml"
+    path.write_text('[theme]\nseed = ""\n[surfaces]\nbackdrop = "#33000000"\ncard = "primary_container"\n', "utf-8")
+    colors = load_colors(path)
+    assert colors["surfaces"]["backdrop"] == "#33000000"
+    assert colors["surfaces"]["card"] == "primary_container"
+    assert colors["status"]["done"] == COLOR_DEFAULTS["status"]["done"]  # absente : valeur par défaut

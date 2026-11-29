@@ -11,7 +11,7 @@ from nutrition import GROUPS, NUTRIENTS, WOMAN_STATUSES, Profile, recommended_in
 
 from .context import AppContext
 from .layout import card, show_screen
-from .style import ICONS, TEXT_HEADING, TEXT_LARGE, TEXT_SMALL, TEXT_SUBTITLE
+from .style import COLOR_FAINT, COLOR_MUTED, ICONS, TEXT_HEADING, TEXT_LARGE, TEXT_SMALL, TEXT_SUBTITLE
 from .widgets import group_icon, icon_badge, reference_label
 
 
@@ -27,7 +27,7 @@ def identity_card(profile: Profile) -> ft.Control:
         ft.Text(f"{'Femme' if is_woman else 'Homme'} · {profile.age} ans", size=TEXT_LARGE, weight=ft.FontWeight.BOLD)
     ]
     if is_woman:
-        lines.append(ft.Text(WOMAN_STATUSES[profile.effective_status()]["label"], color=ft.Colors.GREY_700))
+        lines.append(ft.Text(WOMAN_STATUSES[profile.effective_status()]["label"], color=COLOR_MUTED))
     return card(
         ft.Row(
             [
@@ -48,7 +48,7 @@ def reference_row(nutrient: dict, reference: float | None) -> ft.Control:
             ft.Text(nutrient["label"], expand=True),
             ft.Text(
                 reference_label(nutrient, reference),
-                color=ft.Colors.GREY_500 if muted else None,
+                color=COLOR_FAINT if muted else None,
                 weight=None if muted else ft.FontWeight.W_600,
             ),
         ],
@@ -67,7 +67,7 @@ def group_card(group: dict, nutrients: list[dict], references: dict[str, float |
                         ft.Column(
                             [
                                 ft.Text(group["name"], size=TEXT_SUBTITLE, weight=ft.FontWeight.W_600),
-                                ft.Text(followed_count(len(nutrients)), size=TEXT_SMALL, color=ft.Colors.GREY_700),
+                                ft.Text(followed_count(len(nutrients)), size=TEXT_SMALL, color=COLOR_MUTED),
                             ],
                             spacing=0,
                         ),
@@ -115,7 +115,7 @@ def show_profile(ctx: AppContext) -> None:
                     "Calculés d'après ton profil. « max » : un maximum à ne pas dépasser ; « sans repère » : "
                     "l'app affiche seulement la quantité du jour.",
                     size=TEXT_SMALL,
-                    color=ft.Colors.GREY_700,
+                    color=COLOR_MUTED,
                 ),
                 *cards,
                 *(
@@ -124,7 +124,7 @@ def show_profile(ctx: AppContext) -> None:
                             f"{others} autre{'s' if others > 1 else ''} nutriment{'s' if others > 1 else ''} "
                             "à suivre si tu veux : touche « Modifier ».",
                             size=TEXT_SMALL,
-                            color=ft.Colors.GREY_700,
+                            color=COLOR_MUTED,
                         )
                     ]
                     if others

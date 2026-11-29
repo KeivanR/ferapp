@@ -1,4 +1,6 @@
-# Nutri-Suivi (prototype)
+# Upupup (prototype)
+
+(Anciennement « Nutri-Suivi » : voir « Nom et identité de l'app » plus bas.)
 
 App mobile en Python (Flet) : tu saisis ce que tu manges (aliment + grammes), l'app
 additionne ce que tu as ingéré dans la journée (minéraux, vitamines, macronutriments, sucres, sel...) et affiche
@@ -47,8 +49,8 @@ ruff check . && ruff format . # vérifie le code et le remet en forme (pip insta
     « Classer par » : un nutriment -> par quantité ; plusieurs -> par la part moyenne de leurs repères couverte
     (chaque nutriment plafonné à 100 %), avec le détail nutriment par nutriment sous chaque recette. Une flèche
     inverse l'ordre (les moins riches d'abord, ex. pour le sel), et un bouton compare « Pour 100 g » ou « Par
-    portion » (1 part). Recherche par nom, filtre par catégorie (Plat, Entrée, Soupe...) ou « Mes recettes », et
-    bouton « Ajouter » pour créer une recette ;
+    portion » (1 part). Recherche par nom, filtre par catégorie (Plat, Entrée, Soupe...) ou « Mes recettes », filtre
+    **« Végétarien »**, et bouton « Ajouter » pour créer une recette ;
   - **Aliments** : tous les aliments, table Ciqual et aliments perso, classés par leur teneur en **un nutriment**
     choisi (« Classer par »), pour 100 g ou pour une portion habituelle, dans un sens ou dans l'autre. Comme ils
     sont nombreux, chaque aliment tient sur **une ligne serrée**, sous un en-tête de colonnes : une pastille de
@@ -63,7 +65,7 @@ ruff check . && ruff format . # vérifie le code et le remet en forme (pip insta
     autre variante représente sa famille, ajoute sa ligne dans `aliments_courants.csv`. Section `[foods_tab]` de
     `config/config.toml` : `mode` = `"familles"`, `"courants"` (seulement `aliments_courants.csv`), `"moyens"`
     (les « (aliment moyen) », ~160) ou `"tous"` (les ~2900 aliments) ; logique dans `foods_tab.py`. Recherche par nom, filtre
-    « Mes aliments », et bouton « Ajouter » pour créer un aliment. La liste affiche les 50 premiers
+    « Mes aliments », filtre **« Végétarien »**, et bouton « Ajouter » pour créer un aliment. La liste affiche les 50 premiers
     (`list_page_size`), puis « Voir plus » ;
   - **Fiche d'un aliment ou d'une recette** : toucher une ligne l'ouvre : d'où il vient (table Ciqual, catalogue
     de recettes, ou aliment perso), sa recette s'il en a une, ses unités, ses teneurs pour 100 g et pour une
@@ -104,7 +106,8 @@ ruff check . && ruff format . # vérifie le code et le remet en forme (pip insta
   repère (« 91% », en vert une fois atteint, en rouge si un maximum est dépassé), ou la quantité du jour pour un
   nutriment sans repère. Le nom complet s'affiche au survol et dans le détail. Tailles des textes : `name_size`,
   `detail_size` et `percent_size` de la section `[rings]` de `config/tailles.toml` ; espaces entre les cercles :
-  `gap_horizontal` et `gap_vertical` (et `percent_gap`, entre un cercle et son pourcentage). Jusqu'à 6 nutriments suivis, ils forment une grille centrée ; au-delà,
+  `gap_horizontal` et `gap_vertical` (et `percent_gap`, entre un cercle et son pourcentage). Jusqu'à 6 nutriments suivis, ils forment une grille centrée aux lignes équilibrées (4 -> 2 + 2,
+  5 -> 3 + 2, au plus `per_row` par ligne), dont les cercles rapetissent si la ligne ne tient pas dans l'écran ; au-delà,
   ils restent sur 2 lignes (`rows_max`) et on fait glisser la bande vers la gauche pour voir les autres — les
   premiers de la liste sont toujours visibles, et le repas du jour reste à l'écran. Leur taille dépend du nombre de
   nutriments suivis : un seul -> un très grand cercle (`size_max`), beaucoup -> des cercles plus petits (jusqu'au
@@ -152,6 +155,17 @@ ruff check . && ruff format . # vérifie le code et le remet en forme (pip insta
 
 ## Configuration : dossier `config/`
 
+### Changer une couleur
+
+Toutes les couleurs de l'interface sont dans **`config/couleurs.toml`**, rangées et commentées : `[theme]`
+(`seed` : couleur de départ du thème, dont Flet tire boutons, onglet actif, champs... ; `""` = thème par défaut),
+`[status]` (apport en cours, atteint, bas, à limiter, sans repère), `[foods]` (aliments perso, filtre végétarien),
+`[charts]` (une couleur par aliment dans le détail d'un cercle et l'écran Comparer), `[text]` (textes
+secondaires, erreurs...) et `[surfaces]` (cartes, rails des cercles, voile derrière une fenêtre). Une couleur
+s'écrit `"#RRGGBB"`, `"#AARRGGBB"` (AA = transparence) ou par le nom d'une couleur du thème (`"primary"`).
+Aucune couleur n'est écrite en dur dans les écrans (seule exception : l'encre noire ou blanche des pastilles
+A, B, C de l'écran Comparer, choisie automatiquement pour rester lisible sur leur couleur).
+
 ### Changer une taille (texte, cercle, liste, marge)
 
 Toutes les tailles de l'interface sont dans **`config/tailles.toml`**, rangées par élément et commentées :
@@ -160,12 +174,14 @@ de section...), `[icons]`, `[rings]` (cercles de l'accueil), `[nutrient_detail]`
 Aliments), `[lists]`, `[week]`, `[compare]`, `[food_detail]`, `[screen]` (marges, fenêtres). Change la valeur,
 enregistre, relance l'app. Une valeur invalide ou une clé mal orthographiée est signalée au démarrage.
 Aucune taille n'est écrite en dur dans les écrans : ils les lisent toutes dans ce fichier (via `ui/style.py`).
-Règle : une **taille** -> `tailles.toml` ; une couleur, une durée, un comportement -> `config.toml`.
+Règle : une **taille** -> `tailles.toml` ; une **couleur** -> `couleurs.toml` ; une durée, un seuil, un
+comportement -> `config.toml`.
 Pour ajouter une taille : une ligne dans `tailles.toml`, la même dans `SIZE_DEFAULTS` (`config.py`), puis
 `SIZES["section"]["clé"]` dans l'écran (un test vérifie que les deux listes restent identiques).
 
 Tout ce qui se règle sans toucher au code est dans `config/` : `config.toml` (tableau ci-dessous),
 **`tailles.toml`** (toutes les tailles de l'interface, voir « Changer une taille » ci-dessous),
+**`couleurs.toml`** (toutes les couleurs, voir « Changer une couleur » ci-dessous),
 `unites_par_defaut.csv` (l'unité par défaut de chaque aliment, voir « Unités par défaut ») et `ressources.toml`
 (liens et FAQ de l'onglet « Ressources », voir « Modifier les ressources et la FAQ »), `recettes.toml` (le catalogue
 de l'onglet « Recettes », voir « Modifier le catalogue de recettes ») et `aliments_courants.csv` (les aliments
@@ -177,8 +193,9 @@ démarrage et ignoré).
 | --- | --- |
 | `[app]` | titre, phrase d'accroche et durée de la page de démarrage, fichier d'aliments (`foods.csv`), nombre de suggestions affichées, années d'historique du calendrier (`history_years`), nombre minimal de semaines consultables (`weeks_min`), lignes affichées avant « Voir plus » dans les onglets Aliments et Recettes (`list_page_size`), nombre d'aliments comparés et de raccourcis de l'écran Comparer (`compare_max_foods`, `compare_suggestions`) |
 | `[profile]` | âge par défaut, âges min/max acceptés, tranche d'âge où « règles » est coché par défaut, groupes de nutriments suivis par un nouveau profil (`default_groups`) |
-| `[display]` | couleurs (en cours / atteint / aliment perso, nutriment à limiter `color_limit`, sans repère `color_info`), seuil « apport bas » de l'onglet Semaine (`low_threshold`, en %, et `color_low`), couleurs des aliments dans le détail d'un cercle (`chart_colors`, `chart_color_other`), glissement du calendrier de la semaine (`swipe_switch_fraction`, `swipe_switch_speed`, `swipe_snap_ms`, `week_arrow_ms`), échelle maximale des barres de l'écran Comparer (`compare_scale_max`) |
+| `[display]` | seuil « apport bas » de l'onglet Semaine (`low_threshold`, en %), glissement du calendrier de la semaine (`swipe_switch_fraction`, `swipe_switch_speed`, `swipe_snap_ms`, `week_arrow_ms`), échelle maximale des barres de l'écran Comparer (`compare_scale_max`) |
 | `[foods_tab]` | aliments listés par l'onglet Aliments : un par famille, courants, moyens ou tous (`mode`), préfixes qui regroupent une famille (`family_prefixes`) |
+| `[vegetarian]` | filtre « Végétarien » : mots qui font qu'un aliment n'est pas végétarien (`non_vegetarian_words`) et exceptions (`exceptions`) ; voir `diet.py` |
 | `[foods_build]` | réglages de `build_foods.py` : groupe requis, traitement de `< x` et de `traces` |
 | `[groups."<nom>"]` | facultatif, un bloc par groupe de nutriments : la phrase (`description`) et l'icône (`icon`) affichées dans le profil |
 | `[nutrients.<clé>]` | un bloc par nutriment : nom, nom court des cercles (`short`), unité, groupe, colonne du CSV, colonnes Ciqual, **repère** (`reference`, facultatif) et son sens (`goal`) |
@@ -225,6 +242,7 @@ nutrition_app/
 ├── catalog.py           catalogue de recettes : calcule chaque recette de config/recettes.toml (testé)
 ├── ranking.py           classe aliments et recettes par nutriment(s) (testé, sans Flet)
 ├── foods_tab.py         aliments listés par l'onglet Aliments : un par famille... (testé, sans Flet)
+├── diet.py              filtre « Végétarien » : aliments et recettes sans viande ni poisson (testé, sans Flet)
 ├── history.py           calculs sur plusieurs jours pour l'onglet « Semaine » (testés, sans Flet)
 ├── storage.py            sauvegarde locale (JSON) du profil, du journal, des aliments perso
 ├── build_foods.py         convertit la table Ciqual .xlsx en foods.csv (à lancer à la main)
@@ -234,6 +252,7 @@ nutrition_app/
 ├── config/                 fichiers de réglages, à éditer à la main
 │   ├── config.toml           apports de référence, nutriments, couleurs, comportement...
 │   ├── tailles.toml          toutes les tailles de l'interface (textes, cercles, listes, marges)
+│   ├── couleurs.toml         toutes les couleurs de l'interface (thème, états, textes, fonds)
 │   ├── unites_par_defaut.csv  unité familière par défaut de chaque aliment (+ son poids en grammes)
 │   ├── ressources.toml       liens utiles et FAQ de l'onglet « Ressources »
 │   ├── recettes.toml         catalogue de recettes de l'onglet « Recettes »
@@ -249,13 +268,14 @@ nutrition_app/
 │   ├── test_catalog.py       tests de catalog.py et de config/recettes.toml
 │   ├── test_ranking.py       tests de ranking.py
 │   ├── test_foods_tab.py     tests de foods_tab.py
+│   ├── test_diet.py          tests de diet.py (filtre végétarien)
 │   ├── test_dates.py         tests de ui/dates.py
 │   ├── test_navigation.py    cohérence des onglets de la barre du bas
 │   └── foods_demo.csv        mini-base utilisée par les tests
 └── ui/                          interface graphique (Flet) : un fichier par écran
     ├── app.py                     assemble l'app (charge les données, relie les écrans)
     ├── context.py                   état partagé (AppContext) et routeur entre écrans
-    ├── style.py                      réglages de l'interface lus depuis config.toml (couleurs, tailles, durées, limites)
+    ├── style.py                      réglages de l'interface lus dans config/ (couleurs, tailles, durées, limites)
     ├── dates.py                      dates en français (« Hier », « Mardi 23 septembre », semaines...)
     ├── layout.py                     show_screen() : affiche un écran (barres du haut et du bas, marges) ;
     │                                  show_popup() : une carte par-dessus la page floutée (au centre, ou en haut)
@@ -309,6 +329,7 @@ marge...) restent des constantes en haut de son fichier.
 | --- | --- |
 | `config/config.toml` | **Configuration** : références, nutriments, couleurs, options (à éditer à la main) |
 | `config/tailles.toml` | **Toutes les tailles** de l'interface : textes, cercles, listes, marges (à éditer à la main) |
+| `config/couleurs.toml` | **Toutes les couleurs** de l'interface : thème, états des apports, textes, fonds (à éditer à la main) |
 | `config/unites_par_defaut.csv` | **Unité par défaut** de chaque aliment et son poids en grammes (à éditer à la main ou dans un tableur) |
 | `config.py` | Lecture et validation des fichiers de `config/` |
 | `main.py` | Point d'entrée Flet (délègue à `ui/app.py`) |
@@ -320,6 +341,7 @@ marge...) restent des constantes en haut de son fichier.
 | `catalog.py` | Catalogue de recettes : calcule les recettes de `config/recettes.toml` (teneurs, portion) |
 | `ranking.py` | Classement des aliments et des recettes par un ou plusieurs nutriments |
 | `foods_tab.py` | Aliments listés par l'onglet Aliments : un par famille de variantes, courants, moyens ou tous |
+| `diet.py` | Filtre « Végétarien » : d'après le nom (règles `[vegetarian]` de `config.toml`) et, pour une recette, ses ingrédients |
 | `history.py` | Logique sur plusieurs jours : semaines, taux par jour, moyennes (onglet « Semaine ») |
 | `config/recettes.toml` | **Catalogue de recettes** de l'onglet Recettes (à éditer à la main) |
 | `config/aliments_courants.csv` | **Aliments courants** : représentants préférés de leur famille dans l'onglet Aliments (à éditer à la main ou dans un tableur) |
@@ -338,9 +360,26 @@ marge...) restent des constantes en haut de son fichier.
 | `tests/test_catalog.py` | Tests du catalogue de recettes (`catalog.py`, `config/recettes.toml`) |
 | `tests/test_ranking.py` | Tests du classement par nutriment(s) (`ranking.py`) |
 | `tests/test_foods_tab.py` | Tests des aliments listés par l'onglet Aliments (`foods_tab.py`) |
+| `tests/test_diet.py` | Tests du filtre végétarien (`diet.py`) |
 | `tests/test_dates.py` | Tests des dates écrites en français (`ui/dates.py`) |
 | `tests/test_navigation.py` | Vérifie que chaque onglet de la barre du bas mène à un écran existant |
 | `.gitignore` | Ce que git doit ignorer : caches Python/pytest, `data/` (tes données perso quand tu lances l'app en local), sorties de `flet build`, table Ciqual `.xlsx`, archives `.zip` |
+
+## Nom et identité de l'app
+
+Le nom **affiché** se change librement : `product` dans `pyproject.toml` (sous l'icône du téléphone) et
+`title` dans `config/config.toml` (démarrage, bienvenue). L'**identité** de l'app, elle, ne doit jamais changer :
+`bundle_id = "com.example.nutri_suivi"` dans `pyproject.toml` (et le nom du projet, `[project] name`). C'est à
+elle que le téléphone rattache les données (profil, journal, aliments et recettes perso, unités). Tant qu'elle
+et la clé de signature restent les mêmes, une nouvelle version s'installe **par-dessus** l'ancienne et garde
+tout ; avec un autre `bundle_id`, le téléphone verrait une autre app, qui repartirait de zéro.
+
+`pyproject.toml` impose aussi la version d'une dépendance Flutter (`jni`, section
+`[tool.flet.flutter.pubspec.dependency_overrides]`) : sans elle, `flet build apk` échoue.
+
+Pour publier une mise à jour : `flet build apk` depuis le même ordinateur (même clé de signature, ou le même
+keystore si tu en as configuré un), puis installer l'APK sur l'ancienne app, **sans la désinstaller** (désinstaller
+efface ses données).
 
 ## Mettre à jour la base Ciqual
 

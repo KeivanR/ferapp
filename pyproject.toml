@@ -1,4 +1,5 @@
 [project]
+# Nom technique du projet (pas celui affiché) : à ne pas changer, voir bundle_id plus bas.
 name = "nutri-suivi"
 version = "0.1.0"
 description = "Suivi des apports en minéraux pour éviter les carences"
@@ -6,8 +7,18 @@ requires-python = ">=3.11"  # tomllib (lecture de config.toml) est fourni à par
 dependencies = ["flet==1.0.0"]
 
 [tool.flet]
-product = "Nutri-Suivi"
+product = "Upupup"    # nom affiché sous l'icône du téléphone (le titre dans l'app : [app] title de config.toml)
 org = "com.example"
+# Identité de l'app pour Android et iOS. Le téléphone y rattache les données (profil, journal,
+# aliments perso) : avec le même bundle_id et la même clé de signature, une nouvelle version
+# s'installe PAR-DESSUS l'ancienne et garde tout. Le changer = une autre app, qui repart de zéro.
+# C'est la valeur que « flet build » calculait jusqu'ici (org + nom du projet), écrite en dur pour
+# ne plus dépendre de ces deux réglages. NE PAS MODIFIER.
+bundle_id = "com.example.nutri_suivi"
+
+# Version imposée d'une dépendance Flutter (paquet jni) : sans elle, « flet build apk » échoue.
+[tool.flet.flutter.pubspec.dependency_overrides]
+jni = "^1.2.0"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]  # `pytest` depuis la racine du projet lance tous les tests de tests/

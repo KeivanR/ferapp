@@ -13,7 +13,15 @@ from nutrition import GOAL_MAX, GRAMS_UNIT, find_food, normalize, parse_grams
 
 from .context import AppContext
 from .layout import show_popup
-from .style import COLOR_CUSTOM, SWIPE_SNAP_MS, SWIPE_SWITCH_FRACTION, SWIPE_SWITCH_SPEED, TEXT_WINDOW_TITLE
+from .style import (
+    COLOR_ACCENT,
+    COLOR_BADGE,
+    COLOR_CUSTOM,
+    SWIPE_SNAP_MS,
+    SWIPE_SWITCH_FRACTION,
+    SWIPE_SWITCH_SPEED,
+    TEXT_WINDOW_TITLE,
+)
 
 
 def fmt(value: float) -> str:
@@ -43,18 +51,21 @@ def group_icon(group: dict) -> ft.IconData:
 def icon_badge(icon: ft.IconData, size: int = 40) -> ft.Control:
     """Icône dans une pastille ronde aux couleurs du thème (en-tête d'une carte)."""
     return ft.Container(
-        ft.Icon(icon, size=size // 2, color=ft.Colors.PRIMARY),
+        ft.Icon(icon, size=size // 2, color=COLOR_ACCENT),
         width=size,
         height=size,
         border_radius=size // 2,
-        bgcolor=ft.Colors.PRIMARY_CONTAINER,
+        bgcolor=COLOR_BADGE,
         alignment=ft.Alignment.CENTER,
     )
 
 
 def plural(count: int, word: str) -> str:
-    """plural(1, "repas") -> « 1 repas », plural(3, "ingrédient") -> « 3 ingrédients »."""
-    return f"{count} {word}" + ("" if count == 1 or word.endswith(("s", "x")) else "s")
+    """plural(1, "repas") -> « 1 repas », plural(3, "ingrédient") -> « 3 ingrédients »,
+    plural(2, "recette végétarienne") -> « 2 recettes végétariennes » (chaque mot)."""
+    if count == 1:
+        return f"{count} {word}"
+    return f"{count} " + " ".join(w if w.endswith(("s", "x")) else w + "s" for w in word.split())
 
 
 def suggestion_tile(ctx: AppContext, name: str, on_pick) -> ft.ListTile:

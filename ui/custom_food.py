@@ -24,7 +24,7 @@ from nutrition import GRAMS_UNIT, NUTRIENTS, normalize, parse_grams, parse_nutri
 from .context import AppContext
 from .food_search import FoodSearch
 from .layout import show_screen
-from .style import COLOR_CUSTOM, TEXT_EMPHASIS, TEXT_PAGE_TITLE, TEXT_SMALL
+from .style import COLOR_CUSTOM, COLOR_ERROR, COLOR_MUTED, TEXT_EMPHASIS, TEXT_PAGE_TITLE, TEXT_SMALL
 from .widgets import fmt, make_grams_input, validate
 
 KIND_MANUAL, KIND_RECIPE = "manual", "recipe"
@@ -167,11 +167,9 @@ def show_custom_food(
     }
     for f in value_fields.values():
         f.on_change = lambda e, f=f: clear_error(f)
-    manual_children: list[ft.Control] = [
-        ft.Text("Teneur pour 100 g d'aliment (case vide = 0)", color=ft.Colors.GREY_700)
-    ]
+    manual_children: list[ft.Control] = [ft.Text("Teneur pour 100 g d'aliment (case vide = 0)", color=COLOR_MUTED)]
     for group in dict.fromkeys(n["group"] for n in NUTRIENTS):
-        manual_children.append(ft.Text(group, weight=ft.FontWeight.W_600, color=ft.Colors.GREY_700))
+        manual_children.append(ft.Text(group, weight=ft.FontWeight.W_600, color=COLOR_MUTED))
         manual_children.append(
             ft.Row(
                 [value_fields[n["key"]] for n in NUTRIENTS if n["group"] == group],
@@ -193,8 +191,8 @@ def show_custom_food(
 
     ing_food = FoodSearch(ctx, focus_grams, label="Ingrédient", expand=True)
     ingredients_col = ft.Column(spacing=0)
-    total_text = ft.Text("Aucun ingrédient pour l'instant.", color=ft.Colors.GREY_700)
-    recipe_error = ft.Text("", color=ft.Colors.RED_700, size=TEXT_SMALL, visible=False)
+    total_text = ft.Text("Aucun ingrédient pour l'instant.", color=COLOR_MUTED)
+    recipe_error = ft.Text("", color=COLOR_ERROR, size=TEXT_SMALL, visible=False)
     final_weight = ft.TextField(
         label="Poids final du plat (g), facultatif",
         value=field_value(saved.get("final_weight")),
@@ -241,7 +239,7 @@ def show_custom_food(
 
     recipe_col = ft.Column(
         [
-            ft.Text("Ajoute les aliments qui composent la recette", color=ft.Colors.GREY_700),
+            ft.Text("Ajoute les aliments qui composent la recette", color=COLOR_MUTED),
             ft.Row([ing_food.field, ing_grams], vertical_alignment=ft.CrossAxisAlignment.START),
             ft.OutlinedButton("Ajouter l'ingrédient", icon=ft.Icons.ADD, on_click=add_ingredient),
             ingredients_col,
@@ -251,7 +249,7 @@ def show_custom_food(
             ft.Text(
                 "Vide = somme des ingrédients. À remplir si le plat perd ou gagne de l'eau à la cuisson.",
                 size=TEXT_SMALL,
-                color=ft.Colors.GREY_700,
+                color=COLOR_MUTED,
             ),
         ],
         spacing=8,
@@ -277,7 +275,7 @@ def show_custom_food(
     )
     manual_col.visible = not is_recipe
     recipe_col.visible = is_recipe
-    save_error = ft.Text("", color=ft.Colors.RED_700, visible=False)
+    save_error = ft.Text("", color=COLOR_ERROR, visible=False)
 
     def check_unit() -> tuple[bool, str, float | None]:
         """Valide les deux champs de l'unité à ajouter : (ok, nom, grammes)."""
@@ -399,7 +397,7 @@ def show_custom_food(
                     "Facultatif : une unité pratique pour la saisie ensuite (ex. « 1 fruit » plutôt qu'en "
                     "grammes). D'autres unités pourront être ajoutées plus tard, depuis l'accueil.",
                     size=TEXT_SMALL,
-                    color=ft.Colors.GREY_700,
+                    color=COLOR_MUTED,
                 ),
                 mode,
                 manual_col,

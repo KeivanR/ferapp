@@ -12,7 +12,7 @@ from config import load_resources
 
 from .context import AppContext
 from .layout import screen_title, show_screen
-from .style import ICONS, TEXT_HEADING, TEXT_SMALL
+from .style import COLOR_MUTED, ICONS, TEXT_HEADING, TEXT_SMALL
 
 RESOURCES = load_resources()
 
@@ -25,9 +25,7 @@ def link_tile(link: dict) -> ft.Control:
     """Un lien : un toucher l'ouvre dans le navigateur."""
     return ft.ListTile(
         title=ft.Text(link["title"]),
-        subtitle=ft.Text(link["description"], size=TEXT_SMALL, color=ft.Colors.GREY_700)
-        if link["description"]
-        else None,
+        subtitle=ft.Text(link["description"], size=TEXT_SMALL, color=COLOR_MUTED) if link["description"] else None,
         trailing=ft.Icon(ft.Icons.OPEN_IN_NEW, size=ICONS["small"]),
         url=link["url"],
         content_padding=ft.Padding.only(left=0, right=4),
@@ -41,7 +39,7 @@ def links_by_group(links: list[dict]) -> list[ft.Control]:
         groups.setdefault(link["group"], []).append(link)
     controls: list[ft.Control] = []
     for group, group_links in groups.items():
-        controls.append(ft.Text(group, weight=ft.FontWeight.W_600, color=ft.Colors.GREY_700))
+        controls.append(ft.Text(group, weight=ft.FontWeight.W_600, color=COLOR_MUTED))
         controls.extend(link_tile(link) for link in group_links)
     return controls
 
@@ -74,7 +72,7 @@ def show_resources(ctx: AppContext) -> None:
                     "Cette application aide à suivre ses apports ; elle ne remplace pas l'avis d'un médecin "
                     "ou d'un diététicien.",
                     size=TEXT_SMALL,
-                    color=ft.Colors.GREY_700,
+                    color=COLOR_MUTED,
                 ),
             ],
             spacing=6,

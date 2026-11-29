@@ -3,14 +3,16 @@
 - nutrient_ring / rings_grid : un petit cercle par nutriment suivi, avec dedans son nom court
   (« Fe », « B12 » : `short` dans config.toml) et la quantité du jour (ring_center), et dessous la
   part du repère (« 91% »). Peu de
-  nutriments : une grille centrée qui passe à la ligne selon la largeur de l'écran. Beaucoup (plus
-  que RINGS_PER_ROW x rows_max) : une bande de rows_max lignes qui défile horizontalement, pour que les
+  nutriments : une grille centrée aux lignes équilibrées (4 -> 2 + 2, 5 -> 3 + 2 : balanced_rows),
+  dont les cercles rapetissent si besoin pour tenir dans la largeur de l'écran. Beaucoup (plus
+  que per_row x rows_max) : une bande de rows_max lignes qui défile horizontalement, pour que les
   cercles ne repoussent pas le repas du jour hors de l'écran. Toucher un cercle appelle
   `on_click(nutriment)` : l'accueil ouvre alors le détail (ui/nutrient_detail.py).
 - segmented_ring : un grand cercle dont la barre de progression est découpée en segments de
   couleur (un par aliment), utilisé par ce détail.
 
-Réglages : tailles dans config/tailles.toml, section [rings] ; couleurs dans config.toml, [display].
+Réglages : tailles dans config/tailles.toml, section [rings] ; couleurs dans config/couleurs.toml,
+[status] et [surfaces].
 """
 
 from __future__ import annotations
@@ -23,7 +25,7 @@ import flet.canvas as cv
 
 from nutrition import GOAL_MAX, STATUS_DONE, STATUS_OVER, intake_ratio, intake_status
 
-from .style import ICONS, SIZES, TEXT_SMALL, status_color
+from .style import COLOR_HINT, COLOR_MUTED, COLOR_TRACK, ICONS, SIZES, TEXT_SMALL, status_color
 from .widgets import fmt
 
 # Tailles : config/tailles.toml, section [rings] (voir les commentaires du fichier).
@@ -42,12 +44,13 @@ PERCENT_GAP = _RINGS["percent_gap"]  # entre le cercle et le pourcentage dessous
 MIN_RING_WIDTH = _RINGS["cell_min_width"]  # largeur minimale d'une case
 
 # Mécanique (pas des réglages d'apparence) :
-RINGS_PER_ROW = 3  # cercles par ligne sur un téléphone : sert à choisir entre grille et bande
+RINGS_PER_ROW = _RINGS["per_row"]  # cercles par ligne, au plus (lignes équilibrées : balanced_rows)
+CELL_EXTRA = 24  # largeur d'une case au-delà du diamètre du cercle (trait qui déborde, marges)
 CELL_MARGIN = 4  # marge à gauche et à droite du cercle, dans sa case (zone qui réagit au toucher)
 CENTER_WIDTH = 0.92  # largeur utilisable dans le cercle, en fraction du diamètre intérieur
 CHAR_WIDTH = 0.55  # largeur moyenne d'un caractère, en fraction de la taille de police (estimation)
 NARROW_SPACE = "\u202f"  # espace fine insécable, entre un nombre et son unité : « 300 mg » plus court
-TRACK_COLOR = ft.Colors.GREY_200  # fond (« rail ») des cercles
+TRACK_COLOR = COLOR_TRACK  # fond (« rail ») des cercles
 SEGMENT_GAP = 2  # espace (px) entre deux segments du grand cercle, pour bien les distinguer
 
 
@@ -59,6 +62,33 @@ def ring_size_for(count: int) -> int:
         return RING_SIZE_MAX
     size = round(RING_SIZE_MAX / count**0.5)
     return max(RING_SIZE, min(size, RING_SIZE_MAX))
+
+
+def cell_width(size: int) -> int:
+    """Largeur de la case d'un cercle de `size` px (cercle, trait qui déborde, marges)."""
+    return max(MIN_RING_WIDTH, size + CELL_EXTRA)
+
+
+def balanced_rows(count: int, per_row: int) -> list[int]:
+    """Nombre de cercles par ligne : le moins de lignes possible (au plus `per_row` cercles chacune),
+    remplies aussi également que possible, les plus remplies en haut. 4 -> [2, 2], 5 -> [3, 2],
+    7 (4 par ligne) -> [4, 3]. Sans cela, la ligne se remplissait selon la largeur de l'écran :
+    4 cercles donnaient 3 + 1 sur certains téléphones et 2 + 2 sur d'autres."""
+    if count <= 0:
+        return []
+    rows = math.ceil(count / per_row)
+    base, extra = divmod(count, rows)
+    return [base + 1] * extra + [base] * (rows - extra)
+
+
+def fitting_size(size: int, columns: int, width: float | None) -> int:
+    """Diamètre au plus `size`, réduit pour que `columns` cases tiennent sur une ligne de `width`
+    px (largeur inconnue : `size` tel quel). Jamais sous RING_SIZE : sur un écran vraiment trop
+    étroit, la ligne passe alors à la ligne plutôt que d'avoir des cercles minuscules."""
+    if not width or columns <= 0:
+        return size
+    cell = (width - (columns - 1) * GAP_HORIZONTAL) / columns
+    return max(RING_SIZE, min(size, int(cell - CELL_EXTRA)))
 
 
 def stroke_for(size: int) -> int:
@@ -111,7 +141,7 @@ def ring_center(lines: list[tuple[str, float]], size: int, inner: float) -> ft.C
                 text,
                 size=fit_size(text, width, base * scale),
                 weight=ft.FontWeight.BOLD if i == 0 else None,
-                color=None if i == 0 else ft.Colors.GREY_700,
+                color=None if i == 0 else COLOR_MUTED,
                 no_wrap=True,
             )
             for i, (text, base) in enumerate(lines)
@@ -172,7 +202,7 @@ def nutrient_ring(
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             spacing=0,
         ),
-        width=max(MIN_RING_WIDTH, size + 24),
+        width=cell_width(size),
         # Le trait du cercle déborde de moitié autour de son carré : sans cette marge, le bord
         # arrondi de la case (qui découpe ce qui dépasse) rognerait le cercle. Rien de plus en
         # haut et en bas : l'espace entre deux lignes de cercles est GAP_VERTICAL, et lui seul.
@@ -189,24 +219,36 @@ def rings_grid(
     totals: dict[str, float],
     recommended: dict[str, float | None],
     on_click: Callable[[dict], None] | None = None,
+    width: float | None = None,
 ) -> ft.Control:
-    """Les cercles de l'accueil : grille centrée s'ils tiennent sur RING_ROWS_MAX lignes, sinon bande
-    qui défile horizontalement (rings_strip)."""
-    size = ring_size_for(len(nutrients))
-    rings = [nutrient_ring(n, totals[n["key"]], recommended[n["key"]], size, on_click) for n in nutrients]
-    if len(rings) > RINGS_PER_ROW * RING_ROWS_MAX:
+    """Les cercles de l'accueil : grille centrée aux lignes équilibrées (balanced_rows) s'ils tiennent
+    sur RING_ROWS_MAX lignes, sinon bande qui défile horizontalement (rings_strip). `width` : largeur
+    disponible (px), pour que la ligne la plus remplie tienne ; None = inconnue."""
+    count = len(nutrients)
+    if count > RINGS_PER_ROW * RING_ROWS_MAX:
+        size = ring_size_for(count)
+        rings = [nutrient_ring(n, totals[n["key"]], recommended[n["key"]], size, on_click) for n in nutrients]
         return rings_strip(rings, RING_ROWS_MAX)
-    # Le Row(wrap=True) est placé dans un Container aligné (et non dans un autre Row) : il reçoit
-    # ainsi la largeur de l'écran comme limite et passe à la ligne au lieu de déborder à droite.
+    rows = balanced_rows(count, RINGS_PER_ROW)
+    size = fitting_size(ring_size_for(count), max(rows, default=1), width)
+    rings = [nutrient_ring(n, totals[n["key"]], recommended[n["key"]], size, on_click) for n in nutrients]
+    lines, start = [], 0
+    for length in rows:
+        # wrap=True : filet de sécurité si l'écran est plus étroit que prévu (la ligne se coupe
+        # au lieu de déborder à droite).
+        lines.append(
+            ft.Row(
+                rings[start : start + length],
+                wrap=True,
+                alignment=ft.MainAxisAlignment.CENTER,
+                spacing=GAP_HORIZONTAL,
+                run_spacing=GAP_VERTICAL,
+            )
+        )
+        start += length
     return ft.Container(
-        ft.Row(
-            rings,
-            wrap=True,
-            alignment=ft.MainAxisAlignment.CENTER,
-            spacing=GAP_HORIZONTAL,
-            run_spacing=GAP_VERTICAL,
-        ),
-        alignment=ft.Alignment.TOP_CENTER,
+        ft.Column(lines, spacing=GAP_VERTICAL, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+        alignment=ft.Alignment.TOP_CENTER,  # centrée dans la largeur de l'écran
     )
 
 
@@ -226,8 +268,8 @@ def rings_strip(rings: list[ft.Control], rows: int) -> ft.Control:
             ),
             ft.Row(
                 [
-                    ft.Text("Fais glisser pour voir tous les nutriments", size=TEXT_SMALL, color=ft.Colors.GREY_600),
-                    ft.Icon(ft.Icons.SWIPE_LEFT_OUTLINED, size=ICONS["hint"], color=ft.Colors.GREY_600),
+                    ft.Text("Fais glisser pour voir tous les nutriments", size=TEXT_SMALL, color=COLOR_HINT),
+                    ft.Icon(ft.Icons.SWIPE_LEFT_OUTLINED, size=ICONS["hint"], color=COLOR_HINT),
                 ],
                 alignment=ft.MainAxisAlignment.END,
                 spacing=4,

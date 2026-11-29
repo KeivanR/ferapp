@@ -1,0 +1,59 @@
+# ============================================================================
+#  Upupup — TOUTES LES COULEURS DE L'INTERFACE
+#
+#  Change une valeur, enregistre, relance l'app : c'est tout. Une valeur invalide ou une clé mal
+#  orthographiée est signalée au démarrage avec l'endroit exact du problème. Une clé absente
+#  garde sa valeur par défaut (voir COLOR_DEFAULTS dans config.py).
+#
+#  Une couleur s'écrit :
+#    - "#RRGGBB" (ex. "#43A047"), ou "#AARRGGBB" avec une transparence AA devant
+#      (00 = invisible, 80 = à moitié, FF = opaque ; ex. "#33000000" = noir à 20 %) ;
+#    - ou le nom d'une couleur du thème Flet, en minuscules : "primary" (couleur principale de
+#      l'app), "primary_container", "surface_container_lowest"... Ces teintes suivent [theme].
+#
+#  Règle du projet : une COULEUR -> ici ; une taille -> tailles.toml ; le reste -> config.toml.
+# ============================================================================
+
+[theme]
+# Couleur de départ du thème : Flet en tire toutes les teintes « primary... » (boutons, onglet
+# actif, champs de saisie, logos...). "" = le thème par défaut de Flet (bleu).
+seed = ""
+
+[status]
+# État d'un apport : cercles de l'accueil, cases et moyennes de l'onglet Semaine, listes, détail.
+todo = "#FB8C00"     # apport à atteindre, pas encore atteint (orange)
+done = "#43A047"     # apport recommandé atteint (vert)
+low = "#E53935"      # apport bas dans l'onglet Semaine (sous low_threshold de config.toml), et
+                     # maximum dépassé pour un nutriment à limiter (rouge)
+limit = "#00897B"    # nutriment à limiter, maximum pas dépassé (bleu-vert)
+info = "#78909C"     # nutriment sans repère : seulement la quantité (gris-bleu)
+
+[foods]
+custom = "#EF6C00"   # tes aliments et recettes perso (nom en orange dans les listes et suggestions)
+vegetarian = "#2E7D32"  # icône du filtre « Végétarien » (feuille)
+
+[charts]
+# Une couleur par aliment : détail d'un cercle (du plus gros apport au plus petit) et écran
+# Comparer (aliment A, B, C...). Format "#RRGGBB" obligatoire ici. Ordre choisi pour que deux
+# couleurs voisines restent distinguables, y compris pour les personnes daltoniennes. Il en faut
+# au moins compare_max_foods (config.toml).
+foods = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#4a3aa7"]
+other = "#a8a7a1"    # regroupement « Autres aliments » dans le détail d'un cercle
+reference_line = "#757575"  # trait « 100 % du repère » de l'écran Comparer
+
+[text]
+muted = "#616161"    # texte secondaire : sous-titres, légendes, unités, en-têtes de colonnes
+hint = "#757575"     # messages discrets (« Rien d'ajouté pour l'instant », aide de la bande de cercles)
+faint = "#9E9E9E"    # valeur absente (« – »), nutriment sans donnée, case « comparer » vide
+error = "#D32F2F"    # messages d'erreur, bouton « Supprimer »
+positive = "#2E7D32" # nutriment le plus apporté par un repas (accueil)
+on_status = "#FFFFFF"  # texte et coche sur une case colorée de l'onglet Semaine
+on_light = "#424242" # texte sur une case pâle de l'onglet Semaine
+accent = "primary"   # logos, jour courant de la semaine, case « comparer » cochée, icônes des pastilles
+
+[surfaces]
+card = "surface_container_lowest"  # fond des cartes et des fenêtres
+badge = "primary_container"        # fond des pastilles rondes (icônes des groupes, profil)
+track = "#EEEEEE"    # rail des cercles et des barres, case « rien noté » de l'onglet Semaine
+backdrop = "#33000000"  # voile sombre derrière une fenêtre (avec le flou)
+shadow = "#14000000" # ombre légère des cartes
